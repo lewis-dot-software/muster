@@ -216,26 +216,30 @@ T _value<T>(
 /// Null for a mapping, a list or an empty value.
 String? _text(YamlNode node) => switch (node) {
   YamlScalar(value: final String text) => text,
-  YamlScalar(value: num() || bool()) => node.span.text,
-  YamlScalar(value: null, style: .PLAIN) when node.span.text.isNotEmpty =>
-    node.span.text,
+  YamlScalar(value: num() || bool()) => _spelled(node),
+  YamlScalar(value: null, style: .PLAIN) when _spelled(node).isNotEmpty =>
+    _spelled(node),
   _ => null,
 };
 
+/// [node]'s text as written, less the space, tabs and line breaks its span
+/// ends on, which a plain scalar's span keeps before a flow's `,`, `:` or
+/// closing bracket and at a document's end, and which no plain scalar holds.
+String _spelled(YamlNode node) => node.span.text.trimRight();
+
 /// The key [node] is, as the manifest writes it: a string's own text, or
-/// any other key's text as written, less the line breaks a block's span
-/// ends on.
+/// any other key's text as written.
 String _key(YamlNode node) => switch (node) {
   YamlScalar(value: final String text) => text,
-  _ => node.span.text.trimRight(),
+  _ => _spelled(node),
 };
 
-/// What the manifest writes at [node]: a plain value's text as written, less
-/// the line breaks a document's span ends on, or the kind of value a list, a
-/// mapping or an empty value is. An empty value is a scalar of no text, or of
-/// no style, since the span of an empty document holds its comments.
+/// What the manifest writes at [node]: a plain value's text as written, or
+/// the kind of value a list, a mapping or an empty value is. An empty value
+/// is a scalar of no text, or of no style, since the span of an empty
+/// document holds its comments.
 Written _written(YamlNode node) {
-  final String text = node.span.text.trimRight();
+  final String text = _spelled(node);
   return switch (node) {
     YamlList() => const WrittenList(),
     YamlMap() => const WrittenMapping(),

@@ -28,38 +28,82 @@ enum Writing {
   plain,
 }
 
+/// How a manifest's text lays out its `codebases`.
+enum Layout {
+  /// In blocks, a line per key, each line ended by a line break.
+  block,
+
+  /// As one flow mapping on one line, each key and value followed by a space
+  /// before the `:`, `,` or `}` after it.
+  flow,
+
+  /// In blocks, a line per key, the last value followed by a space and no
+  /// line break ending the text.
+  unended,
+}
+
 /// The text of a manifest whose `codebases` holds [entries], with [top]'s
-/// fields after it at the top, each key and value written as [writing] says.
+/// fields after it at the top, each key and value written as [writing] says
+/// and `codebases` laid out as [layout] says.
 String renderManifest(
   List<Entry> entries, {
   List<Field> top = const [],
   Writing writing = .quoted,
+  Layout layout = .block,
 }) {
   String written(String text) => switch (writing) {
     .quoted => quoted(text),
-    .plain => readsBare(text) ? text : quoted(text),
+    .plain =>
+      readsBare(text) &&
+              switch (layout) {
+                .flow => !_flowIndicator.hasMatch(text),
+                .block || .unended => true,
+              }
+          ? text
+          : quoted(text),
   };
-  final StringBuffer text = .new();
-  if (entries.isEmpty) {
-    text.writeln('codebases: {}');
-  } else {
-    text.writeln('codebases:');
-    for (final (String name, List<Field> fields) in entries) {
-      if (fields.isEmpty) {
-        text.writeln('  ${written(name)}: {}');
-        continue;
-      }
-      text.writeln('  ${written(name)}:');
-      for (final (String key, String value) in fields) {
-        text.writeln('    ${written(key)}: ${written(value)}');
-      }
-    }
+  String flow(Iterable<Field> pairs) {
+    final Iterable<String> parts = pairs.map(
+      (Field pair) => '${pair.$1} : ${pair.$2} ',
+    );
+    return '{${parts.join(', ')}}';
   }
-  for (final (String key, String value) in top) {
-    text.writeln('${written(key)}: ${written(value)}');
-  }
-  return '$text';
+
+  Field flowEntry(Entry entry) => (
+    written(entry.$1),
+    flow([
+      for (final (String key, String value) in entry.$2)
+        (written(key), written(value)),
+    ]),
+  );
+  final List<String> lines = [
+    ...switch (layout) {
+      _ when entries.isEmpty => ['codebases: {}'],
+      .flow => ['codebases: ${flow(entries.map(flowEntry))}'],
+      .block || .unended => [
+        'codebases:',
+        for (final (String name, List<Field> fields) in entries)
+          if (fields.isEmpty)
+            '  ${written(name)}: {}'
+          else ...[
+            '  ${written(name)}:',
+            for (final (String key, String value) in fields)
+              '    ${written(key)}: ${written(value)}',
+          ],
+      ],
+    },
+    for (final (String key, String value) in top)
+      '${written(key)}: ${written(value)}',
+  ];
+  return switch (layout) {
+    .block || .flow => '${lines.join('\n')}\n',
+    .unended => '${lines.join('\n')} ',
+  };
 }
+
+/// A character that opens or closes a flow collection or parts its entries,
+/// which a plain scalar inside a flow cannot hold.
+final RegExp _flowIndicator = .new(r'[,\[\]{}]');
 
 /// Whether [text], written bare, reads back as written: one line with no
 /// space at either end, which a plain scalar drops, a plain scalar whose

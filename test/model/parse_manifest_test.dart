@@ -104,6 +104,35 @@ codebases:
     );
   });
 
+  group('a plain value YAML types as a number, a bool or a null, followed by '
+      'a space, is read as written:', () {
+    final String digits = '12' * 20;
+    test('at the end of a flow mapping', () {
+      expect(
+        parseManifest(
+          'codebases: {true : {git: /srv/a.git, toolchain: dart, '
+          'root: null , commit: $digits }}\n',
+        ),
+        isA<ManifestParsed>().having((p) => p.manifest.codebases, 'codebases', [
+          Git(codebase('true', '/srv/a.git', digits, 'null', .dart)),
+        ]),
+      );
+    });
+
+    test('at the end of a text with no line break', () {
+      expect(
+        parseManifest(
+          'codebases:\n'
+          '  app:\n    git: /srv/a.git\n    commit: $digits\n'
+          '    toolchain: dart\n    root: 12 ',
+        ),
+        isA<ManifestParsed>().having((p) => p.manifest.codebases, 'codebases', [
+          Git(codebase('app', '/srv/a.git', digits, '12', .dart)),
+        ]),
+      );
+    });
+  });
+
   test('a manifest with no codebases comes back empty', () {
     expect(
       parseManifest('codebases: {}'),

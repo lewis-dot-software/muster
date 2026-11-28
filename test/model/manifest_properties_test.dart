@@ -20,6 +20,7 @@ import 'package:test/test.dart';
 
 import '../support/lines_printed.dart';
 import '../support/manifests.dart';
+import '../support/order_of.dart';
 import '../support/refusals.dart';
 
 /// The keys muster knows at a manifest's top.
@@ -880,8 +881,17 @@ void main() {
     'null, a bool or a number among them.',
     (Draw draw) {
       final List<Codebase> codebases = draw(anyCodebases(), label: 'codebases');
-      final List<Entry> entries = codebases.map(anyEntryOf).toList();
-      expect(_parsed(renderManifest(entries, writing: .plain)), codebases);
+      final List<Entry> entries = [
+        for (final (String name, List<Field> fields) in codebases.map(
+          anyEntryOf,
+        ))
+          (name, draw(orderOf(fields), label: 'fields of $name')),
+      ];
+      final Layout layout = draw(.element(Layout.values), label: 'layout');
+      expect(
+        _parsed(renderManifest(entries, writing: .plain, layout: layout)),
+        codebases,
+      );
     },
     settings: .new(runs: 500),
   );
