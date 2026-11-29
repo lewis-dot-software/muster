@@ -472,96 +472,99 @@ enum _ToolPlace {
 typedef _ToolWrite = (_ToolPlace place, int at, String contents);
 
 void main() {
-  property('STO-6: A hosted checkout made afresh holds every file pub serves '
-      'for the package at its version, unchanged but for the `pubspec.lock` of '
-      'a package that resolves in place, which its resolve replaces with its '
-      'kept lock, and nothing beside them but what the resolve, the package '
-      "around it and each package's `pubspec_overrides.yaml` write.", (
-    Draw draw,
-  ) async {
-    final _Open open = draw(_open, label: 'open');
-    for (final (_Shape shape, _Before before) in [
-      for (final _Shape shape in _shapesOf(open))
-        for (final _Before before in _Before.values) (shape, before),
-    ]) {
-      await _onBench((_Bench bench) async {
-        bench.server.serve('a', '1.0.0', _served(shape));
-        final HostedCodebase codebase = hostedOf(
-          'a',
-          resolution: shape.resolution,
-        );
-        switch (before) {
-          case .nothing:
-            break;
-          case .strays:
-            await writeFile(fileIn(bench.checkout, 'stray.txt'), 'stray\n');
-            await writeFile(
-              fileIn(bench.checkout, 'a-1.0.0/lib/stray.dart'),
-              'stray\n',
-            );
-          case .otherResolution:
-            await bench.lockedCheckout(
-              hostedOf(
-                'a',
-                resolution: switch (shape.resolution) {
-                  .alone => .asDependency,
-                  .asDependency => .alone,
-                },
-              ),
-            );
-            await File(bench.checkout.stamp.path).delete();
-        }
-        final Checkout checkout = await bench.lockedCheckout(codebase);
-        expect(
-          checkout.package.path,
-          unpackedPackage(bench.checkout, codebase).path,
-        );
-        final List<String> resolved = resolvedIn(
-          bench.checkout,
-          codebase,
-          _packages(shape),
-        );
-        for (final Package package in _packages(shape)) {
-          expect(
-            await File(
-              hostedPackage(bench.checkout, codebase, package).lock.path,
-            ).readAsString(),
-            await File(keptLockOf(bench.locks, Hosted(codebase), package).path)
-                .readAsString(),
-            reason: '$before $package',
+  property(
+    'STO-6: A hosted checkout made afresh holds every file pub serves for '
+    'the package at its version, unchanged but for the `pubspec.lock` of a '
+    'package that resolves in place, which its resolve replaces with its '
+    'kept lock, and nothing beside them but what these write: the resolve, '
+    "the package around it, and each package's `pubspec_overrides.yaml`.",
+    (Draw draw) async {
+      final _Open open = draw(_open, label: 'open');
+      for (final (_Shape shape, _Before before) in [
+        for (final _Shape shape in _shapesOf(open))
+          for (final _Before before in _Before.values) (shape, before),
+      ]) {
+        await _onBench((_Bench bench) async {
+          bench.server.serve('a', '1.0.0', _served(shape));
+          final HostedCodebase codebase = hostedOf(
+            'a',
+            resolution: shape.resolution,
           );
-        }
-        expect(await filesUnder(bench.checkout.path, less: resolved), {
-          for (final MapEntry<String, String>(:key, :value) in _served(
-            shape,
-          ).entries)
-            if (!resolved.contains('a-1.0.0/$key')) 'a-1.0.0/$key': value,
-          if (shape.resolution == .asDependency)
-            'pubspec.yaml': aroundPubspec(codebase),
-          for (final Package package in _packages(shape))
-            if (pubspecOverrides(
-                  codebase,
-                  package,
-                  published: (member: shape.workspace, overrides: false),
-                  holding: _servesOverrides(shape, package),
-                )
-                case final String overrides)
-              p.posix.relative(
-                p.posix.joinAll(
-                  p.split(
-                    hostedPackage(
-                      bench.checkout,
-                      codebase,
-                      package,
-                    ).overrides.path,
-                  ),
+          switch (before) {
+            case .nothing:
+              break;
+            case .strays:
+              await writeFile(fileIn(bench.checkout, 'stray.txt'), 'stray\n');
+              await writeFile(
+                fileIn(bench.checkout, 'a-1.0.0/lib/stray.dart'),
+                'stray\n',
+              );
+            case .otherResolution:
+              await bench.lockedCheckout(
+                hostedOf(
+                  'a',
+                  resolution: switch (shape.resolution) {
+                    .alone => .asDependency,
+                    .asDependency => .alone,
+                  },
                 ),
-                from: p.posix.joinAll(p.split(bench.checkout.path)),
-              ): overrides,
-        }, reason: '$before');
-      });
-    }
-  }, settings: .new(runs: 1, shrinkSteps: gitShrinks));
+              );
+              await File(bench.checkout.stamp.path).delete();
+          }
+          final Checkout checkout = await bench.lockedCheckout(codebase);
+          expect(
+            checkout.package.path,
+            unpackedPackage(bench.checkout, codebase).path,
+          );
+          final List<String> resolved = resolvedIn(
+            bench.checkout,
+            codebase,
+            _packages(shape),
+          );
+          for (final Package package in _packages(shape)) {
+            expect(
+              await File(
+                hostedPackage(bench.checkout, codebase, package).lock.path,
+              ).readAsString(),
+              await File(
+                keptLockOf(bench.locks, Hosted(codebase), package).path,
+              ).readAsString(),
+              reason: '$before $package',
+            );
+          }
+          expect(await filesUnder(bench.checkout.path, less: resolved), {
+            for (final MapEntry<String, String>(:key, :value) in _served(
+              shape,
+            ).entries)
+              if (!resolved.contains('a-1.0.0/$key')) 'a-1.0.0/$key': value,
+            if (shape.resolution == .asDependency)
+              'pubspec.yaml': aroundPubspec(codebase),
+            for (final Package package in _packages(shape))
+              if (pubspecOverrides(
+                    codebase,
+                    package,
+                    published: (member: shape.workspace, overrides: false),
+                    holding: _servesOverrides(shape, package),
+                  )
+                  case final String overrides)
+                p.posix.relative(
+                  p.posix.joinAll(
+                    p.split(
+                      hostedPackage(
+                        bench.checkout,
+                        codebase,
+                        package,
+                      ).overrides.path,
+                    ),
+                  ),
+                  from: p.posix.joinAll(p.split(bench.checkout.path)),
+                ): overrides,
+          }, reason: '$before');
+        });
+      }
+    },
+    settings: .new(runs: 1, shrinkSteps: gitShrinks),
+  );
 
   property('STO-11: A hosted package resolved `alone` resolves with its dev '
       'dependencies, and one resolved `as-dependency` without them.', (

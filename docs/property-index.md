@@ -23,7 +23,11 @@ Test: [test/cli/cli_properties_test.dart](../test/cli/cli_properties_test.dart)
 
 ### CLI-2: Every row is three cells on one line
 
-Every row `muster fetch` and `muster lock` print holds its header's three cells, each one line with no control character that reads back as the text it stands for, whatever a URL, a path or a command carries.
+Every row `muster fetch` and `muster lock` print holds its header's three cells, each one line with no control character that reads back as the text it stands for, whatever any of these carries:
+
+- A URL.
+- A path.
+- Or a command.
 
 Test: [test/cli/cli_properties_test.dart](../test/cli/cli_properties_test.dart)
 
@@ -154,7 +158,11 @@ Test: [test/load/scratch_properties_test.dart](../test/load/scratch_properties_t
 
 ### LOA-16: A scratch waits on a load's clone claim
 
-A scratch's make, move and disposal each wait on a load's claim on its clone, in an isolate or a process of its own, running no command until the load lets it go.
+Each of these waits on a load's claim on its clone, in an isolate or a process of its own, running no command until the load lets it go:
+
+- A scratch's make.
+- Its move.
+- And its disposal.
 
 Test: [test/load/scratch_properties_test.dart](../test/load/scratch_properties_test.dart)
 
@@ -198,13 +206,21 @@ Test: [test/store/hosted_properties_test.dart](../test/store/hosted_properties_t
 
 ### MAN-4: A git lock key moves on resolve values alone
 
-Two git codebases share a kept lock's key exactly when they agree on URL as written, commit, `root` and toolchain, and neither a rename, a `root` spelt another way, the keys' order nor the codebases beside it moves the key.
+Of two git codebases:
+
+- They share a kept lock's key exactly when they agree on URL as written, commit, `root` and toolchain.
+- And neither a rename, a `root` spelt another way, the keys' order nor the codebases beside it moves the key.
 
 Test: [test/model/manifest_properties_test.dart](../test/model/manifest_properties_test.dart)
 
 ### MAN-5: A hosted lock key moves on resolve values alone
 
-Two hosted codebases' kept locks share a key exactly when their package, version, resolution and toolchain are the same, and never share one with a git codebase.
+Two hosted codebases' kept locks share a key exactly when these are the same, and never share one with a git codebase:
+
+- Their package.
+- Their version.
+- Their resolution.
+- And their toolchain.
 
 Test: [test/model/manifest_properties_test.dart](../test/model/manifest_properties_test.dart)
 
@@ -240,7 +256,14 @@ Test: [test/model/manifest_properties_test.dart](../test/model/manifest_properti
 
 ### MAN-10: A missing required key refuses at its path
 
-A git codebase missing `git`, `commit` or `toolchain`, or a hosted one missing `hosted`, `version` or `toolchain`, refuses the load, naming that key's path.
+A codebase missing one of these refuses the load, naming that key's path:
+
+- A git codebase's `git`.
+- Its `commit`.
+- Its `toolchain`.
+- A hosted one's `hosted`.
+- Its `version`.
+- Or its `toolchain`.
 
 Test: [test/model/manifest_properties_test.dart](../test/model/manifest_properties_test.dart)
 
@@ -299,7 +322,11 @@ Test: [test/model/lock_choices_test.dart](../test/model/lock_choices_test.dart)
 
 ### MAN-19: Key paths are the same when their keys are
 
-Two key paths are the same exactly when their keys are, whatever a key holds, an empty key and ones holding a dot, a quote or a character that breaks a line among them.
+Two key paths are the same exactly when their keys are, whatever a key holds, among them an empty key and ones holding:
+
+- A dot.
+- A quote.
+- Or a character that breaks a line.
 
 Test: [test/model/key_path_properties_test.dart](../test/model/key_path_properties_test.dart)
 
@@ -311,7 +338,11 @@ Test: [test/model/manifest_properties_test.dart](../test/model/manifest_properti
 
 ### MAN-21: A bare manifest parses as its quoted twin
 
-A manifest written with its keys and values bare parses as its quoted twin, a hash of digits alone and a name or a root YAML reads as a null, a bool or a number among them.
+A manifest written with its keys and values bare parses as its quoted twin, among them a hash of digits alone, and a name or a root YAML reads as any of these:
+
+- A null.
+- A bool.
+- Or a number.
 
 Test: [test/model/manifest_properties_test.dart](../test/model/manifest_properties_test.dart)
 
@@ -340,7 +371,11 @@ Test: [test/model/manifest_properties_test.dart](../test/model/manifest_properti
 
 ### MAN-24: A name met twice names both manifests
 
-A name met in two of a load's manifests refuses the load, naming it, the manifest it is first met in and the one it is met in again, whether each manifest is named, at the root or listed, and where one manifest is given twice.
+A name met in two of a load's manifests refuses the load, whether each manifest is named, at the root or listed, and where one manifest is given twice, naming:
+
+- It.
+- The manifest it is first met in.
+- And the one it is met in again.
 
 Test: [test/load/named_twice_properties_test.dart](../test/load/named_twice_properties_test.dart)
 
@@ -403,7 +438,11 @@ Test: [test/store/hosted_properties_test.dart](../test/store/hosted_properties_t
 
 ### STO-6: A fresh hosted checkout holds what pub serves
 
-A hosted checkout made afresh holds every file pub serves for the package at its version, unchanged but for the `pubspec.lock` of a package that resolves in place, which its resolve replaces with its kept lock, and nothing beside them but what the resolve, the package around it and each package's `pubspec_overrides.yaml` write.
+A hosted checkout made afresh holds every file pub serves for the package at its version, unchanged but for the `pubspec.lock` of a package that resolves in place, which its resolve replaces with its kept lock, and nothing beside them but what these write:
+
+- The resolve.
+- The package around it.
+- And each package's `pubspec_overrides.yaml`.
 
 Test: [test/store/hosted_properties_test.dart](../test/store/hosted_properties_test.dart)
 
@@ -545,7 +584,11 @@ Test: [test/model/clone_path_test.dart](../test/model/clone_path_test.dart)
 
 ### STO-26: Only `macos` and `linux` name a kernel
 
-`macos` names Darwin's kernel, `linux` names Linux's, and no other system names one.
+Of the systems:
+
+- `macos` names Darwin's kernel.
+- `linux` names Linux's.
+- And no other system names one.
 
 Test: [test/store/locker_test.dart](../test/store/locker_test.dart)
 

@@ -158,10 +158,10 @@ void main() {
     );
   });
 
-  property("CLI-2: Every row `muster fetch` and `muster lock` print holds its "
+  property('CLI-2: Every row `muster fetch` and `muster lock` print holds its '
       "header's three cells, each one line with no control character that "
-      'reads back as the text it stands for, whatever a URL, a path or a '
-      'command carries.', (Draw draw) async {
+      'reads back as the text it stands for, whatever any of these carries: a '
+      'URL, a path, or a command.', (Draw draw) async {
     final List<DrawnOutcome> fetchedDrawn = draw(
       .list(anyOutcome),
       label: 'fetchedDrawn',

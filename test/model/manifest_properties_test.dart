@@ -766,49 +766,51 @@ void main() {
     }
   });
 
-  property("MAN-10: A git codebase missing `git`, `commit` or `toolchain`, or "
-      "a hosted one missing `hosted`, `version` or `toolchain`, refuses the "
-      "load, naming that key's path.", (Draw draw) {
-    final Writing writing = draw(.element(Writing.values), label: 'writing');
-    final List<Codebase> drawn = draw(someCodebases, label: 'drawn');
-    final int at = draw(.integer(min: 0, max: drawn.length - 1), label: 'at');
-    final _Gap gap = draw(.element(_Gap.values), label: 'gap');
-    final Codebase target = switch ((gap, drawn[at])) {
-      (.git || .commit || .gitToolchain, Git() && final Codebase git) => git,
-      (
-        .hosted || .version || .hostedToolchain,
-        Hosted() && final Codebase hosted,
-      ) =>
-        hosted,
-      (.git || .commit || .gitToolchain, final Codebase other) => Git(
-        codebase(other.name.name, '/srv/a.git', 'ab' * 20, '.', .dart),
-      ),
-      (.hosted || .version || .hostedToolchain, final Codebase other) => Hosted(
-        hosted(other.name.name, 'args', '2.7.0', .alone, .dart),
-      ),
-    };
-    final List<Codebase> codebases = [...drawn]..[at] = target;
-    final List<Entry> entries = codebases.map(anyEntryOf).toList();
-    final (String name, List<Field> fields) = entries[at];
-    final String key = switch (gap) {
-      .git => 'git',
-      .commit => 'commit',
-      .hosted => 'hosted',
-      .version => 'version',
-      .gitToolchain || .hostedToolchain => 'toolchain',
-    };
-    entries[at] = (
-      name,
-      [
-        for (final Field field in fields)
-          if (field.$1 != key) field,
-      ],
-    );
-    expect(
-      parseManifest(renderManifest(entries, writing: writing)),
-      missingKey(['codebases', name, key]),
-    );
-  });
+  property(
+    'MAN-10: A codebase missing one of these refuses the load, naming that '
+    "key's path: a git codebase's `git`, its `commit`, its `toolchain`, a "
+    "hosted one's `hosted`, its `version`, or its `toolchain`.",
+    (Draw draw) {
+      final Writing writing = draw(.element(Writing.values), label: 'writing');
+      final List<Codebase> drawn = draw(someCodebases, label: 'drawn');
+      final int at = draw(.integer(min: 0, max: drawn.length - 1), label: 'at');
+      final _Gap gap = draw(.element(_Gap.values), label: 'gap');
+      final Codebase target = switch ((gap, drawn[at])) {
+        (.git || .commit || .gitToolchain, Git() && final Codebase git) => git,
+        (
+          .hosted || .version || .hostedToolchain,
+          Hosted() && final Codebase hosted,
+        ) =>
+          hosted,
+        (.git || .commit || .gitToolchain, final Codebase other) => Git(
+          codebase(other.name.name, '/srv/a.git', 'ab' * 20, '.', .dart),
+        ),
+        (.hosted || .version || .hostedToolchain, final Codebase other) =>
+          Hosted(hosted(other.name.name, 'args', '2.7.0', .alone, .dart)),
+      };
+      final List<Codebase> codebases = [...drawn]..[at] = target;
+      final List<Entry> entries = codebases.map(anyEntryOf).toList();
+      final (String name, List<Field> fields) = entries[at];
+      final String key = switch (gap) {
+        .git => 'git',
+        .commit => 'commit',
+        .hosted => 'hosted',
+        .version => 'version',
+        .gitToolchain || .hostedToolchain => 'toolchain',
+      };
+      entries[at] = (
+        name,
+        [
+          for (final Field field in fields)
+            if (field.$1 != key) field,
+        ],
+      );
+      expect(
+        parseManifest(renderManifest(entries, writing: writing)),
+        missingKey(['codebases', name, key]),
+      );
+    },
+  );
 
   property("MAN-7: A parse gives the codebases back in the manifests' order, "
       "each under its own name, and the first name met twice across them "
@@ -877,8 +879,8 @@ void main() {
 
   property(
     'MAN-21: A manifest written with its keys and values bare parses as its '
-    'quoted twin, a hash of digits alone and a name or a root YAML reads as a '
-    'null, a bool or a number among them.',
+    'quoted twin, among them a hash of digits alone, and a name or a root '
+    'YAML reads as any of these: a null, a bool, or a number.',
     (Draw draw) {
       final List<Codebase> codebases = draw(anyCodebases(), label: 'codebases');
       final List<Entry> entries = [
@@ -1154,82 +1156,88 @@ void main() {
     commits: .element(['ab' * 20, 'cd' * 20]),
     roots: .element(['.', 'pkgs']),
   );
-  property("MAN-4: Two git codebases share a kept lock's key exactly when they "
-      "agree on URL as written, commit, `root` and toolchain, and neither a "
-      "rename, a `root` spelt another way, the keys' order nor the codebases "
-      "beside it moves the key.", (Draw draw) {
-    final Writing writing = draw(.element(Writing.values), label: 'writing');
-    final GitCodebase a = draw(nearby, label: 'a');
-    final GitCodebase b = draw(nearby, label: 'b');
-    final List<GitCodebase> others = draw(anyGitCodebases(), label: 'others');
-    final _Spelling spelling = draw(
-      .element(_Spelling.values),
-      label: 'spelling',
-    );
-    final bool reversed = draw(.boolean(), label: 'reversed');
-    expect(
-      LockKey.of(Git(a)) == .of(Git(b)),
-      a.url == b.url &&
-          a.commit == b.commit &&
-          a.root == b.root &&
-          a.toolchain == b.toolchain,
-    );
+  property(
+    "MAN-4: Of two git codebases: they share a kept lock's key exactly when "
+    'they agree on URL as written, commit, `root` and toolchain, and '
+    "neither a rename, a `root` spelt another way, the keys' order nor the "
+    'codebases beside it moves the key.',
+    (Draw draw) {
+      final Writing writing = draw(.element(Writing.values), label: 'writing');
+      final GitCodebase a = draw(nearby, label: 'a');
+      final GitCodebase b = draw(nearby, label: 'b');
+      final List<GitCodebase> others = draw(anyGitCodebases(), label: 'others');
+      final _Spelling spelling = draw(
+        .element(_Spelling.values),
+        label: 'spelling',
+      );
+      final bool reversed = draw(.boolean(), label: 'reversed');
+      expect(
+        LockKey.of(Git(a)) == .of(Git(b)),
+        a.url == b.url &&
+            a.commit == b.commit &&
+            a.root == b.root &&
+            a.toolchain == b.toolchain,
+      );
 
-    const String renamed = 'renamed';
-    final String? root = _respelt(a.root, spelling);
-    final List<Field> fields = [
-      ('git', a.url.url),
-      ('commit', a.commit.hash),
-      if (root != null) ('root', root),
-      ('toolchain', a.toolchain.name),
-    ];
-    final List<Codebase> parsed = _parsed(
-      renderManifest([
-        for (final GitCodebase other in others)
-          if (other.name.name != renamed) entryOf(other),
-        (renamed, reversed ? fields.reversed.toList() : fields),
-      ], writing: writing),
-    );
-    expect(LockKey.of(parsed.last), LockKey.of(Git(a)));
-  });
+      const String renamed = 'renamed';
+      final String? root = _respelt(a.root, spelling);
+      final List<Field> fields = [
+        ('git', a.url.url),
+        ('commit', a.commit.hash),
+        if (root != null) ('root', root),
+        ('toolchain', a.toolchain.name),
+      ];
+      final List<Codebase> parsed = _parsed(
+        renderManifest([
+          for (final GitCodebase other in others)
+            if (other.name.name != renamed) entryOf(other),
+          (renamed, reversed ? fields.reversed.toList() : fields),
+        ], writing: writing),
+      );
+      expect(LockKey.of(parsed.last), LockKey.of(Git(a)));
+    },
+  );
 
   final Gen<HostedCodebase> nearbyHosted = anyHostedCodebase(
     packages: .element(['args', 'path']),
     versions: .element(['1.0.0', '1.0.1', '1.0.0-dev.1']),
   );
-  property("MAN-5: Two hosted codebases' kept locks share a key exactly when "
-      "their package, version, resolution and toolchain are the same, and "
-      "never share one with a git codebase.", (Draw draw) {
-    final Writing writing = draw(.element(Writing.values), label: 'writing');
-    final HostedCodebase a = draw(nearbyHosted, label: 'a');
-    final HostedCodebase b = draw(nearbyHosted, label: 'b');
-    final GitCodebase git = draw(anyGitCodebase(), label: 'git');
-    final int noughts = draw(.integer(min: 0, max: 2), label: 'noughts');
-    final bool reversed = draw(.boolean(), label: 'reversed');
-    expect(
-      LockKey.of(Hosted(a)) == .of(Hosted(b)),
-      a.package == b.package &&
-          a.version == b.version &&
-          a.resolution == b.resolution &&
-          a.toolchain == b.toolchain,
-    );
-    expect(LockKey.of(Hosted(a)), isNot(LockKey.of(Git(git))));
+  property(
+    "MAN-5: Two hosted codebases' kept locks share a key exactly when these "
+    'are the same, and never share one with a git codebase: their package, '
+    'their version, their resolution, and their toolchain.',
+    (Draw draw) {
+      final Writing writing = draw(.element(Writing.values), label: 'writing');
+      final HostedCodebase a = draw(nearbyHosted, label: 'a');
+      final HostedCodebase b = draw(nearbyHosted, label: 'b');
+      final GitCodebase git = draw(anyGitCodebase(), label: 'git');
+      final int noughts = draw(.integer(min: 0, max: 2), label: 'noughts');
+      final bool reversed = draw(.boolean(), label: 'reversed');
+      expect(
+        LockKey.of(Hosted(a)) == .of(Hosted(b)),
+        a.package == b.package &&
+            a.version == b.version &&
+            a.resolution == b.resolution &&
+            a.toolchain == b.toolchain,
+      );
+      expect(LockKey.of(Hosted(a)), isNot(LockKey.of(Git(git))));
 
-    final (String _, List<Field> fields) = hostedEntryOf(
-      a,
-      resolutionOut: true,
-    );
-    final List<Field> respelt = [
-      for (final Field field in fields)
-        field.$1 == 'version'
-            ? ('version', _respeltVersion(field.$2, noughts))
-            : field,
-    ];
-    final List<Codebase> parsed = _parsed(
-      renderManifest([
-        ('renamed', reversed ? respelt.reversed.toList() : respelt),
-      ], writing: writing),
-    );
-    expect(LockKey.of(parsed.single), LockKey.of(Hosted(a)));
-  });
+      final (String _, List<Field> fields) = hostedEntryOf(
+        a,
+        resolutionOut: true,
+      );
+      final List<Field> respelt = [
+        for (final Field field in fields)
+          field.$1 == 'version'
+              ? ('version', _respeltVersion(field.$2, noughts))
+              : field,
+      ];
+      final List<Codebase> parsed = _parsed(
+        renderManifest([
+          ('renamed', reversed ? respelt.reversed.toList() : respelt),
+        ], writing: writing),
+      );
+      expect(LockKey.of(parsed.single), LockKey.of(Hosted(a)));
+    },
+  );
 }

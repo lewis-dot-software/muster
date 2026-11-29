@@ -529,19 +529,17 @@ void main() {
     });
   }, settings: .new(runs: 8, shrinkSteps: gitShrinks));
 
-  property(
-    "LOA-16: A scratch's make, move and disposal each wait on a load's claim "
-    'on its clone, in an isolate or a process of its own, running no command '
-    'until the load lets it go.',
-    (Draw draw) async {
-      for (final Apart apart in Apart.values) {
-        for (final _Act act in _Act.values) {
-          await _waitOnLoad(apart, act);
-        }
+  property("LOA-16: Each of these waits on a load's claim on its clone, in an "
+      'isolate or a process of its own, running no command until the load '
+      "lets it go: a scratch's make, its move, and its disposal.", (
+    Draw draw,
+  ) async {
+    for (final Apart apart in Apart.values) {
+      for (final _Act act in _Act.values) {
+        await _waitOnLoad(apart, act);
       }
-    },
-    settings: .new(runs: 1),
-  );
+    }
+  }, settings: .new(runs: 1));
 
   property('LOA-17: A `ScratchFailed` whose directory cannot be removed: '
       'leaves that directory in the temporary directory, carries the '

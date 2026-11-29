@@ -20,25 +20,22 @@ List<String> _resplit(List<String> keys) =>
 bool _same(List<String> a, List<String> b) => jsonEncode(a) == jsonEncode(b);
 
 void main() {
-  property(
-    'MAN-19: Two key paths are the same exactly when their keys are, whatever '
-    'a key holds, an empty key and ones holding a dot, a quote or a character '
-    'that breaks a line among them.',
-    (Draw draw) {
-      final List<String> a = draw(.list(_key), label: 'a');
-      final List<String> b = draw(.list(_key), label: 'b');
-      for (final List<String> other in [
-        b,
-        _resplit(a),
-        [...a, ''],
-        [...a],
-      ]) {
-        expect(
-          pathOf(a) == pathOf(other),
-          _same(a, other),
-          reason: '${jsonEncode(a)} against ${jsonEncode(other)}',
-        );
-      }
-    },
-  );
+  property('MAN-19: Two key paths are the same exactly when their keys are, '
+      'whatever a key holds, among them an empty key and ones holding: a dot, '
+      'a quote, or a character that breaks a line.', (Draw draw) {
+    final List<String> a = draw(.list(_key), label: 'a');
+    final List<String> b = draw(.list(_key), label: 'b');
+    for (final List<String> other in [
+      b,
+      _resplit(a),
+      [...a, ''],
+      [...a],
+    ]) {
+      expect(
+        pathOf(a) == pathOf(other),
+        _same(a, other),
+        reason: '${jsonEncode(a)} against ${jsonEncode(other)}',
+      );
+    }
+  });
 }
