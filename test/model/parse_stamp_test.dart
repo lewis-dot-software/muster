@@ -71,7 +71,20 @@ void main() {
         },
       },
       'unresolved': null,
+      'edits': null,
     });
+  });
+
+  test('a git stamp of a resolve that edited its tracked files names their '
+      'hash, and is read back', () {
+    final Stamp edited = stampOf(
+      git.codebase,
+      git.packages,
+      git.sdk,
+      edits: .of([2]),
+    );
+    expect(jsonOf(edited)['edits'], ContentHash.of([2]).hex);
+    expect(parseStamp(jsonEncode(jsonOf(edited))), sameStamp(edited));
   });
 
   final Stamp unresolvedStamp = stampOf(
@@ -145,6 +158,10 @@ void main() {
       ..['unresolved'] = {'dependency': 'freezed_annotation'};
     final Map<String, Object?> unresolvedText = jsonOf(unresolvedStamp)
       ..['unresolved'] = 'freezed_annotation';
+    final Map<String, Object?> editsLeftOut = jsonOf(git)..remove('edits');
+    final Map<String, Object?> badEdits = jsonOf(git)..['edits'] = 'abc';
+    final Map<String, Object?> hostedEdits = jsonOf(hostedStamp)
+      ..['edits'] = hash.hex;
     for (final String text in [
       '',
       jsonEncode(unresolvedLeftOut),
@@ -153,6 +170,9 @@ void main() {
       jsonEncode(unresolvedExtra),
       jsonEncode(unresolvedPathless),
       jsonEncode(unresolvedText),
+      jsonEncode(editsLeftOut),
+      jsonEncode(badEdits),
+      jsonEncode(hostedEdits),
       'not json',
       '[]',
       jsonEncode(rootless),

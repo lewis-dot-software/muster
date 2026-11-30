@@ -1,29 +1,29 @@
 import 'package:muster/src/model/commit.dart';
 import 'package:muster/src/model/read_status.dart';
 import 'package:muster/src/model/sdk_version.dart';
-import 'package:muster/src/model/worktree.dart';
+import 'package:muster/src/model/status.dart';
 import 'package:test/test.dart';
 
 void main() {
   final String hash = 'a' * 40;
 
   test('a status with no entry past its headers is its head, unchanged', () {
-    final Worktree? worktree = readStatus(
+    final Status? status = readStatus(
       '# branch.oid $hash\x00# branch.head (detached)\x00',
     );
-    expect(worktree?.head, Commit.parse(hash));
-    expect(worktree?.changed, isFalse);
+    expect(status?.head, Commit.parse(hash));
+    expect(status?.changed, isFalse);
   });
 
   test('a status with an entry past its headers has changed', () {
-    final Worktree? worktree = readStatus(
+    final Status? status = readStatus(
       '# branch.oid $hash\x00# branch.head (detached)\x00'
       '1 .M N... 100644 100644 100644 $hash $hash lib/a.dart\x00',
     );
-    expect(worktree?.changed, isTrue);
+    expect(status?.changed, isTrue);
   });
 
-  test('a status that names no commit at HEAD is no worktree', () {
+  test('a status that names no commit at HEAD is none', () {
     expect(readStatus('# branch.oid (initial)\x00'), isNull);
     expect(readStatus(''), isNull);
   });

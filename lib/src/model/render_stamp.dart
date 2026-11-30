@@ -9,8 +9,9 @@ import 'stamp.dart';
 import 'stamped_package.dart';
 
 /// The text of [stamp], a JSON object of its values, its codebase's as its
-/// kind writes them, its packages in [Package]'s order and its unresolved
-/// example's path dependency, null where there is none.
+/// kind writes them, its packages in [Package]'s order, its unresolved
+/// example's path dependency and the hash of its tracked files' edits, each
+/// null where there is none.
 String renderStamp(Stamp stamp) {
   final Map<String, Object?> codebase = switch (stamp.codebase) {
     Git(codebase: final GitCodebase git) => {
@@ -48,6 +49,7 @@ String renderStamp(Stamp stamp) {
       },
       null => null,
     },
+    'edits': stamp.edits?.hex,
   });
   return '$json\n';
 }

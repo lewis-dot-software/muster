@@ -707,4 +707,67 @@ void main() {
     );
     expect(await File(checkout.package.packageConfig.path).exists(), isTrue);
   });
+
+  test('a Flutter resolve runs in its package, so its build lands there and '
+      'the working directory is left as found', () async {
+    // Flutter's tool writes `build/.last_build_id` in the one directory it
+    // runs in wherever a package generates its localisations, so one in the
+    // checkout is one the working directory did not take.
+    final Commit pin = await onMain({
+      ...packageFiles('app'),
+      'pubspec.yaml': '${pubspecOf('app')}flutter:\n  generate: true\n',
+    });
+    await checkouts.checkout(
+      Git(codebaseOf(origin, pin, toolchain: .flutter)),
+      locks,
+    );
+    expect(await File(inCheckout('build/.last_build_id')).exists(), isTrue);
+  });
+
+  group('a checkout whose resolve edits a tracked file', () {
+    late GitCodebase codebase;
+
+    setUp(() async {
+      // A package config its pin tracks, which its resolve rewrites.
+      codebase = codebaseOf(
+        origin,
+        await onMain({
+          ...packageFiles('app'),
+          '.dart_tool/package_config.json': '{}\n',
+        }),
+      );
+      await warm(codebase);
+    });
+
+    test('stands on the next load, with nothing run but the survey', () async {
+      final Checkout second = await checkoutsIn(
+        temp,
+        runner,
+      ).checkout(Git(codebase), locks);
+      expect(second.package.path, appCheckout(checkouts).path);
+      expect(madeAgain(), isFalse);
+      expect(
+        runner.given,
+        everyElement(
+          anyOf(
+            'dart --version',
+            contains(' --no-optional-locks status '),
+            contains(' --no-optional-locks diff '),
+          ),
+        ),
+      );
+    });
+
+    test('is made again where a tracked file is edited past what its '
+        'resolve wrote', () async {
+      await File(inCheckout('pubspec.yaml'))
+          .writeAsString('${pubspecOf('app')}# edited\n');
+      await checkouts.checkout(Git(codebase), locks);
+      expect(madeAgain(), isTrue);
+      expect(
+        await File(inCheckout('pubspec.yaml')).readAsString(),
+        pubspecOf('app'),
+      );
+    });
+  });
 }

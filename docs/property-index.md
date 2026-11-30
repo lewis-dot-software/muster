@@ -452,10 +452,10 @@ A git checkout stands exactly when each of these holds, and does not stand where
   - The codebase's values.
   - The lock each package holds.
   - A kept lock's source beside its manifest.
+  - The edits its tracked files hold.
   - And the SDK version on PATH.
 - The package it hands out is there.
 - `HEAD` is the pin.
-- No tracked file has changed.
 - And each `package_config.json` is the one it was stamped with.
 
 Test: [test/model/stands_properties_test.dart](../test/model/stands_properties_test.dart)

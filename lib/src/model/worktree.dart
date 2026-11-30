@@ -1,6 +1,7 @@
 import 'commit.dart';
+import 'content_hash.dart';
 
-/// What a checkout's git status shows of it: the commit its [head] stands
-/// at, and whether any tracked file has [changed] from it, in the index or
-/// on disk.
-typedef Worktree = ({Commit head, bool changed});
+/// What git reads of a checkout: the commit its [head] stands at, and the
+/// hash of its tracked files' [edits] from it, in the index or on disk,
+/// null where none has changed.
+typedef Worktree = ({Commit head, ContentHash? edits});

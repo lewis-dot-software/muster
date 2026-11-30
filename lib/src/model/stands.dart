@@ -1,4 +1,5 @@
 import 'codebase.dart';
+import 'content_hash.dart';
 import 'git_codebase.dart';
 import 'package.dart';
 import 'stamp.dart';
@@ -14,7 +15,8 @@ import 'worktree.dart';
 /// does and the SDK on `PATH`, the package it hands out is there, each
 /// package the stamp names holds the lock and the package config stamped, a
 /// kept lock's source beside its manifest unchanged too, and, for a git
-/// codebase, its `HEAD` is the commit with no tracked file changed.
+/// codebase, its `HEAD` is the commit and its tracked files hold the edits
+/// stamped, which a resolve may leave, and no other.
 bool stands(Codebase codebase, Survey survey) {
   final Stamp? stamp = survey.stamp;
   if (stamp == null) {
@@ -23,20 +25,23 @@ bool stands(Codebase codebase, Survey survey) {
   return stamp.codebase == codebase &&
       stamp.sdk == survey.sdk &&
       survey.there &&
-      _atPin(codebase, survey.worktree) &&
+      _atPin(codebase, survey.worktree, stamp.edits) &&
       stamp.packages.entries.every(
         (MapEntry<Package, StampedPackage> entry) =>
             _holds(entry.value, survey.packages[entry.key]),
       );
 }
 
-/// Whether [worktree] stands at [codebase]'s pin, which a hosted codebase's
-/// checkout, holding no git, always does.
-bool _atPin(Codebase codebase, Worktree? worktree) => switch (codebase) {
-  Git(codebase: final GitCodebase git) =>
-    worktree != null && worktree.head == git.commit && !worktree.changed,
-  Hosted() => true,
-};
+/// Whether [worktree] stands at [codebase]'s pin holding [edits] alone,
+/// which a hosted codebase's checkout, holding no git, always does.
+bool _atPin(Codebase codebase, Worktree? worktree, ContentHash? edits) =>
+    switch (codebase) {
+      Git(codebase: final GitCodebase git) =>
+        worktree != null &&
+            worktree.head == git.commit &&
+            worktree.edits == edits,
+      Hosted() => true,
+    };
 
 bool _holds(StampedPackage stamped, SurveyedPackage? surveyed) =>
     surveyed != null &&

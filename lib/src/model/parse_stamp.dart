@@ -20,7 +20,8 @@ import 'toolchain.dart';
 /// The stamp [text] holds, a JSON object of a stamp's values, or null where it
 /// holds none: text that is no JSON object of exactly the keys of a stamp of
 /// one kind, a value its key cannot take, packages that leave out the
-/// root, or an unresolved example beside a stamped one.
+/// root, an unresolved example beside a stamped one, or edits beside a
+/// hosted codebase.
 Stamp? parseStamp(String text) {
   final Object? json;
   try {
@@ -33,22 +34,31 @@ Stamp? parseStamp(String text) {
         'sdk': final String sdk,
         'packages': final Map<String, Object?> packages,
         'unresolved': final Object? unresolved,
+        'edits': final Object? edits,
       }
       when json.length == _stampKeys) {
     final Map<Package, StampedPackage>? stamped = _packages(packages);
-    if ((_codebase(json), SdkVersion.parse(sdk), _unresolved(unresolved))
+    if ((
+          _codebase(json),
+          SdkVersion.parse(sdk),
+          _unresolved(unresolved),
+          _edits(edits),
+        )
         case (
           final Codebase codebase,
           final SdkVersion sdk,
           (final OutsidePath? outside,),
+          (final ContentHash? edits,),
         )
         when stamped != null &&
             stamped.containsKey(Package.root) &&
-            (outside == null || !stamped.containsKey(Package.example))) {
+            (outside == null || !stamped.containsKey(Package.example)) &&
+            (edits == null || codebase is Git)) {
       return (
         codebase: codebase,
         packages: stamped,
         unresolved: outside,
+        edits: edits,
         sdk: sdk,
       );
     }
@@ -57,7 +67,7 @@ Stamp? parseStamp(String text) {
 }
 
 /// How many keys a stamp's object holds, of either kind.
-const int _stampKeys = 8;
+const int _stampKeys = 9;
 
 /// The unresolved example's path dependency a stamp's [json] names, or null
 /// where [json] is neither null nor an object of exactly its two keys
@@ -72,6 +82,21 @@ _Unresolved? _unresolved(Object? json) => switch (json) {
     },
   _ => null,
 };
+
+/// The hash of the tracked files' edits a stamp's [json] names, or null
+/// where [json] is neither null nor a hash.
+_Edits? _edits(Object? json) => switch (json) {
+  null => (null,),
+  final String hex => switch (ContentHash.parse(hex)) {
+    final ContentHash hash => (hash,),
+    null => null,
+  },
+  _ => null,
+};
+
+/// A stamp's tracked files' edits: the hash of them, null where the stamp
+/// names none.
+typedef _Edits = (ContentHash? edits,);
 
 /// A stamp's unresolved example: the `outside` path dependency that leaves
 /// its package, null where the stamp names none.

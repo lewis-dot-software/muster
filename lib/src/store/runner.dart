@@ -47,20 +47,28 @@ class Runner {
 
   final Os _os;
 
-  /// Runs [command] to its exit, and returns what it left where its exit code
-  /// is one of [exits].
+  /// Runs [command] to its exit, in [workingDirectory] where one is given
+  /// and in the process's own where none is, and returns what it left where
+  /// its exit code is one of [exits], its standard output decoded by
+  /// [stdoutEncoding].
   ///
   /// Throws a [StoreFault] of [CommandFailed] where it exits with any other
   /// code, and of [Unstartable] where its executable cannot start.
-  Future<Ran> run(Command command, {Set<int> exits = const {0}}) async {
+  Future<Ran> run(
+    Command command, {
+    Set<int> exits = const {0},
+    String? workingDirectory,
+    Encoding stdoutEncoding = _output,
+  }) async {
     final ProcessResult result;
     try {
       result = await Process.run(
         _started(command.executable),
         command.arguments,
+        workingDirectory: workingDirectory,
         environment: _environment,
         includeParentEnvironment: false,
-        stdoutEncoding: _output,
+        stdoutEncoding: stdoutEncoding,
         stderrEncoding: _output,
       );
     } on ProcessException {

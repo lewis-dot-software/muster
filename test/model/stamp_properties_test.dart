@@ -37,6 +37,7 @@ void main() {
         ),
         packages: drawn.packages,
         unresolved: drawn.unresolved,
+        edits: drawn.edits,
         sdk: drawn.sdk,
       ),
       Hosted() => drawn,

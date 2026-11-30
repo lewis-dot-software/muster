@@ -49,8 +49,8 @@ enum _Off {
   /// `HEAD` stands at another commit.
   head,
 
-  /// A tracked file has changed.
-  changed,
+  /// The tracked files hold edits other than those stamped.
+  edits,
 
   /// A package's lock in the checkout is another.
   lock,
@@ -99,13 +99,15 @@ Map<Package, StampedPackage> _keptWhereOff(
 };
 
 /// The survey of a checkout stamped [stamp] at [commit] that stands, then
-/// fallen off by [offs] on its package [at], and changed by [noise].
+/// fallen off by [offs] on its package [at], its tracked files then holding
+/// [otherEdits], and changed by [noise].
 Survey _survey(
   Stamp stamp,
   Commit commit,
   Set<_Off> offs,
   Set<_Noise> noise,
   Package at,
+  ContentHash? otherEdits,
 ) {
   final Map<Package, SurveyedPackage> packages = {
     for (final Package package in Package.values)
@@ -144,7 +146,7 @@ Survey _survey(
   };
   final Worktree worktree = (
     head: offs.contains(_Off.head) ? _otherCommit(commit) : commit,
-    changed: offs.contains(_Off.changed),
+    edits: offs.contains(_Off.edits) ? otherEdits : stamp.edits,
   );
   return (
     sdk: offs.contains(_Off.sdk) ? .parse('${stamp.sdk.version}9')! : stamp.sdk,
@@ -292,9 +294,9 @@ void main() {
   property('STO-2: A git checkout stands exactly when each of these holds, and '
       'does not stand where any one is off: its stamp matches each of '
       "these: the codebase's values, the lock each package holds, a kept "
-      "lock's source beside its manifest, and the SDK version on PATH, "
-      'the package it hands out is there, `HEAD` is the pin, no tracked '
-      'file has changed, and each `package_config.json` is the one it was '
+      "lock's source beside its manifest, the edits its tracked files hold, "
+      'and the SDK version on PATH, the package it hands out is there, '
+      '`HEAD` is the pin, and each `package_config.json` is the one it was '
       'stamped with.', (Draw draw) {
     final GitCodebase drawn = draw(anyGitCodebase(), label: 'codebase');
     final Map<Package, StampedPackage> packages = draw(
@@ -313,14 +315,25 @@ void main() {
       label: 'noise',
     );
     final Package at = draw(.element(packages.keys.toList()), label: 'at');
+    final ContentHash? edits = draw(anyEdits, label: 'edits');
     final Stamp stamp = stampOf(
       Git(drawn),
       _keptWhereOff(packages, at, offs),
       sdk,
+      edits: edits,
     );
+    // Edits gone where some were stamped, or any where none were.
+    final ContentHash? otherEdits = switch (edits) {
+      ContentHash() when draw(.boolean(), label: 'gone') => null,
+      final ContentHash edits => _other(edits),
+      null => draw(anyContentHash, label: 'other'),
+    };
     final GitCodebase codebase = _edited(drawn, offs);
     expect(
-      stands(Git(codebase), _survey(stamp, drawn.commit, offs, noise, at)),
+      stands(
+        Git(codebase),
+        _survey(stamp, drawn.commit, offs, noise, at, otherEdits),
+      ),
       offs.isEmpty,
     );
   }, settings: .new(runs: 400));
@@ -359,7 +372,7 @@ void main() {
     final Worktree? worktree = draw(.boolean(), label: 'there')
         ? (
             head: .parse(draw(anyFullHash, label: 'head'))!,
-            changed: draw(.boolean(), label: 'changed'),
+            edits: draw(anyEdits, label: 'edits'),
           )
         : null;
     final bool unstamped = draw(.boolean(), label: 'unstamped');

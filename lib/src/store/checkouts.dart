@@ -11,6 +11,7 @@ import '../model/choose_locks.dart';
 import '../model/at_commit_files.dart';
 import '../model/clone_path.dart';
 import '../model/codebase.dart';
+import '../model/command.dart';
 import '../model/consumer_root.dart';
 import '../model/content_hash.dart';
 import '../model/choose_hosted_resolve.dart';
@@ -39,6 +40,7 @@ import '../model/render_stamp.dart';
 import '../model/sdk_version.dart';
 import '../model/stamp.dart';
 import '../model/stamped_package.dart';
+import '../model/status.dart';
 import '../model/stamped_example.dart';
 import '../model/stands.dart';
 import '../model/survey.dart';
@@ -270,7 +272,7 @@ class Checkouts {
       // A lock where it resolves would seed the resolve, which starts from
       // none.
       await removeFile(path.lock.path);
-      await _runner.run(codebase.toolchain.lock(path));
+      await _inPackage(codebase.toolchain.lock(path), path);
       final KeptLockPath kept = keptLockOf(locks, codebase, package);
       await _keep(path, kept);
       written.add(kept);
@@ -343,8 +345,9 @@ class Checkouts {
 
   /// [codebase]'s packages in the checkout at [at], each with the lock
   /// [chosen] for it in place, resolved by [codebase]'s toolchain, and the
-  /// stamp written last, recording [sdk] and naming the path dependency that
-  /// left its example [unresolved], where one did. Returns the stamp.
+  /// stamp written last, recording [sdk], the edits the resolves left in a
+  /// git checkout's tracked files, and the path dependency that left its
+  /// example [unresolved], where one did. Returns the stamp.
   Future<Stamp> _resolveAndStamp(
     Codebase codebase,
     LocksDirectory locks,
@@ -383,6 +386,10 @@ class Checkouts {
       codebase: codebase,
       packages: .unmodifiable(packages),
       unresolved: unresolved,
+      edits: switch (codebase) {
+        Git() => (await _worktree(at))?.edits,
+        Hosted() => null,
+      },
       sdk: sdk,
     );
     await fileAct(
@@ -490,7 +497,7 @@ class Checkouts {
     };
     final bool there = await _there(at);
     final Worktree? worktree = switch (codebase) {
-      Git() when stamp != null && there => await _status(at),
+      Git() when stamp != null && there => await _worktree(at),
       Git() || Hosted() => null,
     };
     final Map<Package, SurveyedPackage> packages = {};
@@ -514,8 +521,10 @@ class Checkouts {
   }
 
   /// The worktree at [at] as git reads it, or null where git finds no
-  /// worktree there.
-  Future<Worktree?> _status(CheckoutPath at) async {
+  /// worktree there. Its edits are hashed from the bytes of git's diff of
+  /// its tracked files against `HEAD`, binary ones whole, run only where its
+  /// status shows a change.
+  Future<Worktree?> _worktree(CheckoutPath at) async {
     final Ran ran = await _runner.run(
       gitIn(at, [
         '--no-optional-locks',
@@ -527,7 +536,36 @@ class Checkouts {
       ]),
       exits: const {0, _notARepo},
     );
-    return ran.exitCode == 0 ? readStatus(ran.stdout) : null;
+    if (ran.exitCode != 0) {
+      return null;
+    }
+    final Status? status = readStatus(ran.stdout);
+    if (status == null) {
+      return null;
+    }
+    if (!status.changed) {
+      return (head: status.head, edits: null);
+    }
+    final Ran diff = await _runner.run(
+      gitIn(at, [
+        '--no-optional-locks',
+        'diff',
+        '--binary',
+        '--no-ext-diff',
+        '--no-textconv',
+        '--no-color',
+        '--no-renames',
+        '--full-index',
+        'HEAD',
+      ]),
+      // Latin-1 maps each byte to one character, so its encode gives back
+      // the bytes git wrote, which a malformed UTF-8 decode would not.
+      stdoutEncoding: latin1,
+    );
+    return (
+      head: status.head,
+      edits: ContentHash.of(latin1.encode(diff.stdout)),
+    );
   }
 
   /// What [codebase]'s commit holds of its packages, read from [clone].
@@ -608,7 +646,7 @@ class Checkouts {
     LockSource source,
   ) async {
     final String lock = package.lock.path;
-    await _runner.run(codebase.toolchain.resolve(package));
+    await _inPackage(codebase.toolchain.resolve(package), package);
     final String config = package.packageConfig.path;
     return (
       source: source,
@@ -618,6 +656,11 @@ class Checkouts {
       ),
     );
   }
+
+  /// [command] run in [package]'s directory, since Flutter's tool writes its
+  /// `build/` in the directory it runs in.
+  Future<Ran> _inPackage(Command command, PackagePath package) =>
+      _runner.run(command, workingDirectory: package.path);
 
   /// The hash of the file at [path], or null where nothing is there.
   Future<ContentHash?> _hash(String path) async =>

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:muster/src/model/command.dart';
 import 'package:muster/src/model/fetch_outcome.dart';
 import 'package:muster/src/store/ran.dart';
@@ -47,7 +49,12 @@ class SpyRunner extends Runner {
   );
 
   @override
-  Future<Ran> run(Command command, {Set<int> exits = const {0}}) async {
+  Future<Ran> run(
+    Command command, {
+    Set<int> exits = const {0},
+    String? workingDirectory,
+    Encoding stdoutEncoding = const Utf8Codec(allowMalformed: true),
+  }) async {
     commands.add(command);
     await before(command);
     final Ran ran = switch (answer(command)) {
@@ -55,7 +62,12 @@ class SpyRunner extends Runner {
         CommandFailed(command, ran.exitCode, ran.stdout, ran.stderr),
       ),
       final Ran ran => ran,
-      null => await super.run(command, exits: exits),
+      null => await super.run(
+        command,
+        exits: exits,
+        workingDirectory: workingDirectory,
+        stdoutEncoding: stdoutEncoding,
+      ),
     };
     await after(command);
     return ran;

@@ -12,14 +12,21 @@ import 'package:test/test.dart';
 import 'manifests.dart';
 
 /// The stamp of [codebase], its [packages] resolved by [sdk], its example
-/// left [unresolved] for the path dependency named, where one is.
+/// left [unresolved] for the path dependency named, where one is, and its
+/// resolve leaving the tracked files' [edits] hashed, where it left any.
 Stamp stampOf(
   Codebase codebase,
   Map<Package, StampedPackage> packages,
   SdkVersion sdk, {
   OutsidePath? unresolved,
-}) =>
-    (codebase: codebase, packages: packages, unresolved: unresolved, sdk: sdk);
+  ContentHash? edits,
+}) => (
+  codebase: codebase,
+  packages: packages,
+  unresolved: unresolved,
+  edits: edits,
+  sdk: sdk,
+);
 
 /// Matches a stamp whose every value is [stamp]'s, its packages compared
 /// entry by entry.
@@ -27,11 +34,18 @@ Matcher sameStamp(Stamp stamp) => isA<Stamp>()
     .having((Stamp s) => s.codebase, 'codebase', stamp.codebase)
     .having((Stamp s) => s.packages, 'packages', equals(stamp.packages))
     .having((Stamp s) => s.unresolved, 'unresolved', stamp.unresolved)
+    .having((Stamp s) => s.edits, 'edits', stamp.edits)
     .having((Stamp s) => s.sdk, 'sdk', stamp.sdk);
 
 /// A file's hash.
 final Gen<ContentHash> anyContentHash = hexOfLength(64)
     .map((String hex) => .parse(hex)!);
+
+/// The hash of a git checkout's tracked files' edits, or null for none.
+final Gen<ContentHash?> anyEdits = .oneOf([
+  .element([null]),
+  anyContentHash,
+]);
 
 /// An SDK's version.
 final Gen<SdkVersion> anySdkVersion = .build(
@@ -68,7 +82,8 @@ final Gen<OutsidePath> anyOutsidePath = .build((Draw draw) {
 });
 
 /// A stamp of any codebase, of either kind, its example left unresolved
-/// or not where it stamps none.
+/// or not where it stamps none, and a git one's resolve leaving edits or
+/// not.
 final Gen<Stamp> anyStamp = .build((Draw draw) {
   final Codebase codebase = draw(anyCodebase());
   final Map<Package, StampedPackage> packages = draw(anyStampedPackages);
@@ -84,5 +99,9 @@ final Gen<Stamp> anyStamp = .build((Draw draw) {
     packages,
     sdk,
     unresolved: packages.containsKey(Package.example) ? null : outside,
+    edits: switch (codebase) {
+      Git() => draw(anyEdits),
+      Hosted() => null,
+    },
   );
 });
