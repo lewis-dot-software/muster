@@ -19,10 +19,11 @@ import 'store_fault.dart';
 /// whether to trust a host, it fails instead, and stored credentials, an
 /// agent's keys and known hosts still serve.
 ///
-/// Git starts with none of the variables that point it at a repo of its
-/// caller's, such as the `GIT_DIR` a hook exports, so it acts on the repo
-/// muster names alone, and keeps those that carry its caller's
-/// configuration, as git itself does on moving to another repo.
+/// Every process starts with none of the variables that point git at a repo
+/// of its caller's, such as the `GIT_DIR` a hook exports, and keeps those
+/// that carry its caller's configuration, as git itself does on moving to
+/// another repo. So git acts on the repo muster names alone, and so does
+/// each git a toolchain runs.
 ///
 /// Each executable starts by its own name, found on `PATH` with no shell,
 /// but `flutter` on Windows, which starts as `flutter.bat`. Windows finds a
@@ -33,8 +34,15 @@ class Runner {
   /// The runner that starts each process with [environment], less and over
   /// the variables the class names, on [_os].
   Runner(Map<String, String> environment, this._os)
-    : _environment = .unmodifiable(environment);
+    : _environment = .unmodifiable({
+        'GIT_TERMINAL_PROMPT': '0',
+        for (final MapEntry<String, String>(:key, :value)
+            in environment.entries)
+          if (!_gitRepoVariables.contains(key)) key: value,
+        ..._noAskpass,
+      });
 
+  /// What every process starts with.
   final Map<String, String> _environment;
 
   final Os _os;
@@ -50,7 +58,7 @@ class Runner {
       result = await Process.run(
         _started(command.executable),
         command.arguments,
-        environment: _for(command.executable),
+        environment: _environment,
         includeParentEnvironment: false,
         stdoutEncoding: _output,
         stderrEncoding: _output,
@@ -78,19 +86,6 @@ class Runner {
       .posix => 'flutter',
       .windows => 'flutter.bat',
     },
-  };
-
-  Map<String, String> _for(Executable executable) => {
-    'GIT_TERMINAL_PROMPT': '0',
-    ...switch (executable) {
-      .git => {
-        for (final MapEntry<String, String>(:key, :value)
-            in _environment.entries)
-          if (!_gitRepoVariables.contains(key)) key: value,
-      },
-      .dart || .flutter => _environment,
-    },
-    ..._noAskpass,
   };
 }
 

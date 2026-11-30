@@ -119,15 +119,53 @@ void main() {
     addTearDown(() => temp.delete(recursive: true));
     final File script = await .new('${temp.path}/script.dart').writeAsString(
       "import 'dart:io';\n"
-      "void main() => print(['MUSTER_PROBE', 'HOME', 'GIT_DIR']"
+      "void main() => print(['MUSTER_PROBE', 'HOME']"
       ".map((String n) => Platform.environment[n] ?? '-').join(','));\n",
     );
     final Ran ran = await Runner({
       ..._path,
       'MUSTER_PROBE': 'here',
-      'GIT_DIR': 'kept',
     }, host).run((executable: .dart, arguments: [script.path]));
-    expect(ran.stdout.trim(), 'here,-,kept');
+    expect(ran.stdout.trim(), 'here,-');
+  });
+
+  test('dart and flutter start with none of the variables that tell git '
+      'which repo it is in, every one git lists but the two that carry '
+      'configuration, so neither the git pub runs nor the Flutter SDK\'s '
+      'launcher reads a caller\'s repo', () async {
+    final Directory temp = await .systemTemp.createTemp('muster-');
+    addTearDown(() => temp.delete(recursive: true));
+    final List<String> names = [
+      for (final String name in (await Runner(_path, host).run((
+        executable: .git,
+        arguments: ['-C', temp.path, 'rev-parse', '--local-env-vars'],
+      ))).stdout.trim().split('\n'))
+        if (name != 'GIT_CONFIG_PARAMETERS' && name != 'GIT_CONFIG_COUNT') name,
+    ];
+    expect(names, contains('GIT_DIR'));
+    // A stand-in for each toolchain on `PATH` by its name, so no SDK's own
+    // launcher runs under the variables, printing each a line.
+    for (final Executable executable in const <Executable>[.dart, .flutter]) {
+      final File command = await .new('${temp.path}/${executable.name}')
+          .writeAsString(
+            '#!/bin/sh\n'
+            'printf "%s\\n"${names.map((String n) => ' "\$$n"').join()}\n',
+          );
+      await chmod('+x', command);
+    }
+    final Runner runner = .new({
+      'PATH': '${temp.path}:${_path['PATH']}',
+      for (final String name in names) name: 'muster-probe',
+    }, host);
+    for (final Executable executable in const <Executable>[.dart, .flutter]) {
+      final Ran ran = await runner.run((
+        executable: executable,
+        arguments: const [],
+      ));
+      expect(ran.stdout.split('\n').take(names.length), [
+        for (final String _ in names) '',
+      ], reason: executable.name);
+    }
   });
 
   test('dart runs with its prompts off and no askpass, over the names its '

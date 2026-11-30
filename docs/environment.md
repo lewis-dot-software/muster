@@ -20,7 +20,7 @@ Each codebase resolves with the toolchain its manifest names, the `dart` or `flu
 
 Where `MUSTER_CACHE` is unset, the cache is `$XDG_CACHE_HOME/muster` where that is an absolute path, else `~/.cache/muster`, and `%LOCALAPPDATA%\muster` on Windows in place of either. A variable set empty counts as unset, and a load with none of them refuses as `NoCache` ([refusals](refusals.md)).
 
-Every process muster starts takes the environment muster was started with. Git starts without the variables that point it at a repo, such as the `GIT_DIR` a hook exports, so it acts on muster's repos alone.
+Every process muster starts takes the environment muster was started with. Each starts without the variables that point git at a repo, such as the `GIT_DIR` a hook exports, so git acts on muster's repos alone, and so does each git a toolchain runs: pub's for a git dependency, and the Flutter SDK's on its own checkout, which would read the caller's repo as the SDK's and delete the SDK's version file.
 
 ## Credentials
 
