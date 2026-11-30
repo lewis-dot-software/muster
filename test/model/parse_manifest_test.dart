@@ -234,18 +234,14 @@ codebases:
     }
   });
 
-  for (final String root in ['!!str', '&a !!str']) {
-    test('a value written as nothing but `$root` reads as `""` does', () {
-      String manifest(String root) =>
-          'codebases:\n  app:\n    git: /srv/a.git\n    commit: $_sha1\n'
-          '    root: $root\n    toolchain: dart\n';
+  for (final String root in ['""', "''", '!!str', '&a !!str']) {
+    test('a root written as `$root` refuses as one left empty does', () {
       expect(
-        parseManifest(manifest(root)),
-        isA<ManifestParsed>().having(
-          (p) => p.manifest.codebases,
-          'codebases',
-          (parseManifest(manifest('""')) as ManifestParsed).manifest.codebases,
+        parseManifest(
+          'codebases:\n  app:\n    git: /srv/a.git\n    commit: $_sha1\n'
+          '    root: $root\n    toolchain: dart\n',
         ),
+        badValue(['codebases', 'app', 'root'], .rootInsideRepo),
       );
     });
   }

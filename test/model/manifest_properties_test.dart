@@ -96,8 +96,17 @@ enum _Unbroken {
 /// How a full hash is made into a commit that is no full hash.
 enum _CommitFault { cut, capital, stray, long }
 
-/// How a root is made into one that leaves its repo, or holds a `\`.
-enum _RootFault { climb, climbBack, absolute, drive, backslash, separator }
+/// How a root is made into one that is empty, leaves its repo, or holds a
+/// `\`.
+enum _RootFault {
+  climb,
+  climbBack,
+  absolute,
+  drive,
+  backslash,
+  separator,
+  empty,
+}
 
 /// How a codebase name is made into a name that is none.
 enum _NameFault { lead, inner, empty }
@@ -191,8 +200,8 @@ final Gen<String> _badToolchain = .oneOf([
   ),
 ]);
 
-/// A root that leaves its repo: one that climbs above the top, an absolute
-/// one, a drive's, or one in Windows' separators, climbing or not.
+/// A root that is none: one that climbs above the top, an absolute one, a
+/// drive's, one in Windows' separators, climbing or not, or the empty root.
 final Gen<String> _badRoot = .build((Draw draw) {
   final String root = draw(anyNormalRoot);
   final _RootFault fault = draw(.element(_RootFault.values));
@@ -204,6 +213,7 @@ final Gen<String> _badRoot = .build((Draw draw) {
     .drive => 'C:/$root',
     .backslash => '..\\${root.replaceAll('/', '\\')}',
     .separator => '$root\\a',
+    .empty => '',
   };
 });
 
@@ -530,7 +540,7 @@ void main() {
   property("MAN-8: A value its key cannot take refuses the load, naming that "
       "key's path: a git URL that is empty or opens on `-`, a commit that is "
       "not a full hash, a toolchain that is not `dart` or `flutter`, a `root` "
-      r"that leaves its repo or holds a `\`, or a codebase name that is not "
+      r"that is empty, leaves its repo or holds a `\`, or a codebase name that is not "
       "`[a-z][a-z0-9_]*`.", (Draw draw) {
     final Writing writing = draw(.element(Writing.values), label: 'writing');
     final List<GitCodebase> codebases = draw(

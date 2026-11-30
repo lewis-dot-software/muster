@@ -9,13 +9,14 @@ extension type const RepoRoot._(String path) {
   /// The repo's top, the root where a manifest leaves it out.
   static const RepoRoot top = ._('.');
 
-  /// The root [text] names, or null where it leaves its repo: an absolute
-  /// path, one that climbs above the top, or one holding `\`, which Windows
-  /// reads as a separator. Null too where it holds a control character but a
+  /// The root [text] names, or null where it is empty or leaves its repo: an
+  /// absolute path, one that climbs above the top, or one holding `\`, which
+  /// Windows reads as a separator. Null too where it holds a control character but a
   /// tab, or Unicode's line or paragraph separator, which names no directory
   /// a checkout holds.
   static RepoRoot? parse(String text) {
-    if (breaksLine(text) ||
+    if (text.isEmpty ||
+        breaksLine(text) ||
         text.contains(r'\') ||
         p.posix.isAbsolute(text) ||
         p.windows.isAbsolute(text)) {

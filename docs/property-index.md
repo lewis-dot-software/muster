@@ -264,7 +264,7 @@ A value its key cannot take refuses the load, naming that key's path:
 - A git URL that is empty or opens on `-`.
 - A commit that is not a full hash.
 - A toolchain that is not `dart` or `flutter`.
-- A `root` that leaves its repo or holds a `\`.
+- A `root` that is empty, leaves its repo or holds a `\`.
 - Or a codebase name that is not `[a-z][a-z0-9_]*`.
 
 Test: [test/model/manifest_properties_test.dart](../test/model/manifest_properties_test.dart)
