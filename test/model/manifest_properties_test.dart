@@ -1009,13 +1009,15 @@ void main() {
     settings: .new(runs: 500),
   );
 
-  property("MAN-23: Of several faults in a manifest, the one refused is the "
-      "first the parse weighs, in this order: an unknown key at the top, "
+  property('MAN-23: Of several faults in a manifest, the one refused is the '
+      'first the parse weighs, in this order: an unknown key at the top, '
       "then each codebase in the text's order, by its name, then the "
       "first key in the text's order it does not know, then its want of a "
-      "kind, then its kind's keys in the order `git`, `commit`, `root` "
-      "and `toolchain`, or `hosted`, `version`, `resolution` and "
-      "`toolchain`.", (Draw draw) {
+      "kind, then its kind's keys, in one of these orders: a git "
+      "codebase's: `git`, `commit`, `root`, and `toolchain`, or a hosted "
+      "codebase's: `hosted`, `version`, `resolution`, and `toolchain`.", (
+    Draw draw,
+  ) {
     final List<Codebase> codebases = draw(someCodebases, label: 'codebases');
     final List<_Drawn> faults = draw(
       .list(
@@ -1158,9 +1160,9 @@ void main() {
   );
   property(
     "MAN-4: Of two git codebases: they share a kept lock's key exactly when "
-    'they agree on URL as written, commit, `root` and toolchain, and '
-    "neither a rename, a `root` spelt another way, the keys' order nor the "
-    'codebases beside it moves the key.',
+    'they agree on: URL as written, commit, `root`, and toolchain, and none of '
+    "these moves the key: a rename, a `root` spelt another way, the keys' "
+    'order, or the codebases beside it.',
     (Draw draw) {
       final Writing writing = draw(.element(Writing.values), label: 'writing');
       final GitCodebase a = draw(nearby, label: 'a');

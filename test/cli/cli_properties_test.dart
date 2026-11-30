@@ -84,13 +84,12 @@ Future<String> _rowsOf(FixedLoads loads, String verb) async {
 }
 
 void main() {
-  property("CLI-1: `muster fetch`: prints one row for each codebase in the "
-      "load's order, its name, its outcome and that outcome's own detail, "
-      "prints each failure's note to standard error in its row's order, "
-      "exits 0 when every outcome is `Fetched`, 1 when any is not, and 2 "
-      "with the refusal's line alone when the load is refused.", (
-    Draw draw,
-  ) async {
+  property('CLI-1: `muster fetch`: prints one row for each codebase in the '
+      "load's order, holding: its name, its outcome, and that outcome's "
+      "own detail, prints each failure's note to standard error in its "
+      "row's order, exits: 0 when every outcome is `Fetched`, 1 when any "
+      "is not, and 2 with the refusal's line alone when the load is "
+      'refused.', (Draw draw) async {
     final List<DrawnOutcome> drawn = draw(.list(anyOutcome), label: 'drawn');
     final int refusal = draw(
       .integer(

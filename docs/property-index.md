@@ -15,9 +15,15 @@ A property's test wears its number and its words as its title, a property listed
 
 `muster fetch`:
 
-- Prints one row for each codebase in the load's order, its name, its outcome and that outcome's own detail.
+- Prints one row for each codebase in the load's order, holding:
+  - Its name.
+  - Its outcome.
+  - And that outcome's own detail.
 - Prints each failure's note to standard error in its row's order.
-- Exits 0 when every outcome is `Fetched`, 1 when any is not, and 2 with the refusal's line alone when the load is refused.
+- Exits:
+  - 0 when every outcome is `Fetched`.
+  - 1 when any is not.
+  - And 2 with the refusal's line alone when the load is refused.
 
 Test: [test/cli/cli_properties_test.dart](../test/cli/cli_properties_test.dart)
 
@@ -53,7 +59,10 @@ Test: [test/load/load_properties_test.dart](../test/load/load_properties_test.da
 
 A load of git codebases right after another load:
 
-- Hands out the same packages, examples and SDK versions.
+- Hands out the same:
+  - Packages.
+  - Examples.
+  - And SDK versions.
 - Writes no file.
 - Runs nothing but its SDK version reads and its git statuses.
 
@@ -77,8 +86,12 @@ Test: [test/load/load_properties_test.dart](../test/load/load_properties_test.da
 
 ### LOA-6: A refused load leaves no trace
 
-A load refused by its manifests or for want of a cache, a claim or a working directory:
+A load refused:
 
+- By its manifests, or for want of any of these:
+  - A cache.
+  - A claim.
+  - Or a working directory.
 - Refuses for that fault.
 - Starts no process.
 - Writes no file.
@@ -208,8 +221,16 @@ Test: [test/store/hosted_properties_test.dart](../test/store/hosted_properties_t
 
 Of two git codebases:
 
-- They share a kept lock's key exactly when they agree on URL as written, commit, `root` and toolchain.
-- And neither a rename, a `root` spelt another way, the keys' order nor the codebases beside it moves the key.
+- They share a kept lock's key exactly when they agree on:
+  - URL as written.
+  - Commit.
+  - `root`.
+  - And toolchain.
+- And none of these moves the key:
+  - A rename.
+  - A `root` spelt another way.
+  - The keys' order.
+  - Or the codebases beside it.
 
 Test: [test/model/manifest_properties_test.dart](../test/model/manifest_properties_test.dart)
 
@@ -365,17 +386,33 @@ Of several faults in a manifest, the one refused is the first the parse weighs, 
 - Then each codebase in the text's order, by its name.
 - Then the first key in the text's order it does not know.
 - Then its want of a kind.
-- Then its kind's keys in the order `git`, `commit`, `root` and `toolchain`, or `hosted`, `version`, `resolution` and `toolchain`.
+- Then its kind's keys, in one of these orders:
+  - A git codebase's:
+    - `git`.
+    - `commit`.
+    - `root`.
+    - And `toolchain`.
+  - Or a hosted codebase's:
+    - `hosted`.
+    - `version`.
+    - `resolution`.
+    - And `toolchain`.
 
 Test: [test/model/manifest_properties_test.dart](../test/model/manifest_properties_test.dart)
 
 ### MAN-24: A name met twice names both manifests
 
-A name met in two of a load's manifests refuses the load, whether each manifest is named, at the root or listed, and where one manifest is given twice, naming:
+A name met in two of a load's manifests refuses the load:
 
-- It.
-- The manifest it is first met in.
-- And the one it is met in again.
+- Whether each manifest is:
+  - Named.
+  - At the root.
+  - Or listed.
+- Where one manifest is given twice.
+- And naming:
+  - It.
+  - The manifest it is first met in.
+  - And the one it is met in again.
 
 Test: [test/load/named_twice_properties_test.dart](../test/load/named_twice_properties_test.dart)
 
@@ -401,7 +438,11 @@ Test: [test/load/concurrency_properties_test.dart](../test/load/concurrency_prop
 
 A git checkout stands exactly when each of these holds, and does not stand where any one is off:
 
-- Its stamp matches the codebase's values, the lock each package holds, a kept lock's source beside its manifest and the SDK version on PATH.
+- Its stamp matches each of these:
+  - The codebase's values.
+  - The lock each package holds.
+  - A kept lock's source beside its manifest.
+  - And the SDK version on PATH.
 - The package it hands out is there.
 - `HEAD` is the pin.
 - No tracked file has changed.
@@ -431,7 +472,10 @@ Test: [test/store/checkout_properties_test.dart](../test/store/checkout_properti
 A hosted checkout is unpacked afresh, and then stands, where any of these holds:
 
 - Its stamp is gone or differs.
-- Its lock, kept lock or `package_config.json` is not the one stamped.
+- Any of these is not the one stamped:
+  - Its lock.
+  - Its kept lock.
+  - Or its `package_config.json`.
 - Or its package has lost its pubspec.
 
 Test: [test/store/hosted_properties_test.dart](../test/store/hosted_properties_test.dart)

@@ -1094,10 +1094,10 @@ void main() {
   );
 
   property(
-    'STO-5: A hosted checkout is unpacked afresh, and then stands, where '
-    'any of these holds: its stamp is gone or differs, its lock, kept lock '
-    'or `package_config.json` is not the one stamped, or its package has '
-    'lost its pubspec.',
+    'STO-5: A hosted checkout is unpacked afresh, and then stands, where any '
+    'of these holds: its stamp is gone or differs, any of these is not the one '
+    'stamped: its lock, its kept lock, or its `package_config.json`, or its '
+    'package has lost its pubspec.',
     (Draw draw) async {
       final _Open open = draw(_open, label: 'open');
       for (final _Shape shape in _shapesOf(open)) {

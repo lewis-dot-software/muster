@@ -727,9 +727,9 @@ void main() {
     settings: .new(runs: 3, shrinkSteps: gitShrinks),
   );
 
-  property('LOA-6: A load refused by its manifests or for want of a cache, a '
-      'claim or a working directory: refuses for that fault, starts no '
-      'process, writes no file.', (Draw draw) async {
+  property('LOA-6: A load refused: by its manifests, or for want of any of '
+      'these: a cache, a claim, or a working directory, refuses for that '
+      'fault, starts no process, writes no file.', (Draw draw) async {
     final _Refusal refusal = draw(.element(_Refusal.values), label: 'refusal');
     final int before = draw(.integer(min: 0, max: 2), label: 'before');
     await inTemp((Directory temp) async {
@@ -861,9 +861,9 @@ void main() {
   }, settings: .new(runs: 30, shrinkSteps: gitShrinks));
 
   property(
-    'LOA-3: A load of git codebases right after another load: hands out '
-    'the same packages, examples and SDK versions, writes no file, runs '
-    'nothing but its SDK version reads and its git statuses.',
+    'LOA-3: A load of git codebases right after another load: hands out the '
+    'same: packages, examples, and SDK versions, writes no file, runs nothing '
+    'but its SDK version reads and its git statuses.',
     (Draw draw) => inTemp((Directory temp) async {
       final List<_Repeated> draws = draw(
         .list(

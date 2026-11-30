@@ -23,10 +23,10 @@ enum _Given {
 }
 
 void main() {
-  property("MAN-24: A name met in two of a load's manifests refuses the load, "
-      'whether each manifest is named, at the root or listed, and where one '
-      'manifest is given twice, naming: it, the manifest it is first met in, '
-      'and the one it is met in again.', (Draw draw) {
+  property("MAN-24: A name met in two of a load's manifests refuses the load: "
+      'whether each manifest is: named, at the root, or listed, where one '
+      'manifest is given twice, and naming: it, the manifest it is first '
+      'met in, and the one it is met in again.', (Draw draw) {
     final List<List<Codebase>> manifests = draw(
       .list(
         anyCodebases(names: .element(['a', 'b', 'c', 'd', 'e', 'f'])),

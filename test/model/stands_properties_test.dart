@@ -289,12 +289,13 @@ Survey _hostedSurvey(
 }
 
 void main() {
-  property('STO-2: A git checkout stands exactly when each of these holds, '
-      'and does not stand where any one is off: its stamp matches the '
-      'codebase\'s values, the lock each package holds, a kept lock\'s source '
-      'beside its manifest and the SDK version on PATH, the package it hands '
-      'out is there, `HEAD` is the pin, no tracked file has changed, and each '
-      '`package_config.json` is the one it was stamped with.', (Draw draw) {
+  property('STO-2: A git checkout stands exactly when each of these holds, and '
+      'does not stand where any one is off: its stamp matches each of '
+      "these: the codebase's values, the lock each package holds, a kept "
+      "lock's source beside its manifest, and the SDK version on PATH, "
+      'the package it hands out is there, `HEAD` is the pin, no tracked '
+      'file has changed, and each `package_config.json` is the one it was '
+      'stamped with.', (Draw draw) {
     final GitCodebase drawn = draw(anyGitCodebase(), label: 'codebase');
     final Map<Package, StampedPackage> packages = draw(
       anyStampedPackages,
