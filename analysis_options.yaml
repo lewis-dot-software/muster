@@ -19,3 +19,4 @@ linter:
     - avoid_dynamic_calls
     - avoid_catches_without_on_clauses
     - avoid_catching_errors
+    - prefer_const_constructors
