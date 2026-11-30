@@ -30,7 +30,10 @@ import 'written.dart';
 ///
 /// A plain value YAML reads as a number, a bool or a null is taken as its
 /// text, so an unquoted hash of digits alone is still a hash and a codebase
-/// named `null` is still a name. A value left empty is none.
+/// named `null` is still a name. A value left empty is none. An anchor or a
+/// tag is no part of a value's text, so `&a 12` and `!!int 12` are `12`, an
+/// alias is the text of the value it names, and a quoted value a tag reads
+/// as a number, a bool or a null is none.
 ///
 /// The text is one YAML mapping whose one key, `codebases`, maps each
 /// codebase's name to its fields: a git codebase's `git` URL, its `commit`,
@@ -211,16 +214,26 @@ T _value<T>(
     } ??
     (throw _Refusal(BadValue(at, wanted, _written(node))));
 
-/// The text [node] holds: a string's own, or a number's, a bool's or a
-/// null's as written, since YAML types a plain scalar before muster reads it.
-/// Null for a mapping, a list or an empty value.
+/// The text [node] holds: a string's own, or a plain number's, bool's or
+/// null's as written after its anchor and its tag, since YAML types a plain
+/// scalar before muster reads it. Null for a mapping, a list, an empty value
+/// or a quoted value a tag reads as other than a string.
 String? _text(YamlNode node) => switch (node) {
   YamlScalar(value: final String text) => text,
-  YamlScalar(value: num() || bool()) => _spelled(node),
-  YamlScalar(value: null, style: .PLAIN) when _spelled(node).isNotEmpty =>
-    _spelled(node),
+  YamlScalar(value: num() || bool(), style: .PLAIN) => _content(node),
+  YamlScalar(value: null, style: .PLAIN) when _content(node).isNotEmpty =>
+    _content(node),
   _ => null,
 };
+
+/// [node]'s text as written after the anchor and the tag that open its
+/// span, and the space, line breaks and comments that part them from it.
+String _content(YamlNode node) => _spelled(node).replaceFirst(_properties, '');
+
+/// A node's anchor and tag, in either order, each with the space, line
+/// breaks and comments after it. Neither holds a space, and no plain scalar
+/// opens on the `&` or `!` that opens each.
+final RegExp _properties = .new(r'^(?:[&!]\S*(?:\s|#.*)*)*');
 
 /// [node]'s text as written, less the space, tabs and line breaks its span
 /// ends on, which a plain scalar's span keeps before a flow's `,`, `:` or
@@ -228,10 +241,10 @@ String? _text(YamlNode node) => switch (node) {
 String _spelled(YamlNode node) => node.span.text.trimRight();
 
 /// The key [node] is, as the manifest writes it: a string's own text, or
-/// any other key's text as written.
+/// any other key's text as written after its anchor and its tag.
 String _key(YamlNode node) => switch (node) {
   YamlScalar(value: final String text) => text,
-  _ => _spelled(node),
+  _ => _content(node),
 };
 
 /// What the manifest writes at [node]: a plain value's text as written, or

@@ -422,6 +422,16 @@ A git checkout holds the lock chosen for each package it resolves as its `pubspe
 
 Test: [test/store/placed_lock_properties_test.dart](../test/store/placed_lock_properties_test.dart)
 
+### MAN-26: An anchor or a tag leaves a parse as it stands
+
+A manifest whose keys and values each open on any of these parses as it does without them:
+
+- An anchor.
+- The tag of the type YAML reads them as.
+- Or both, in either order.
+
+Test: [test/model/manifest_properties_test.dart](../test/model/manifest_properties_test.dart)
+
 ## Store
 
 ### STO-1: Two loads never act on one clone or checkout together

@@ -898,6 +898,26 @@ void main() {
     settings: .new(runs: 500),
   );
 
+  property('MAN-26: A manifest whose keys and values each open on any of these '
+      'parses as it does without them: an anchor, the tag of the type YAML '
+      'reads them as, or both, in either order.', (Draw draw) {
+    final List<Codebase> codebases = draw(anyCodebases(), label: 'codebases');
+    final Writing writing = draw(.element(Writing.values), label: 'writing');
+    final Layout layout = draw(.element(Layout.values), label: 'layout');
+    expect(
+      _parsed(
+        renderManifest(
+          codebases.map(anyEntryOf).toList(),
+          writing: writing,
+          layout: layout,
+          adorned: (int place) =>
+              draw(.element(Adornment.values), label: 'adornment $place'),
+        ),
+      ),
+      codebases,
+    );
+  }, settings: .new(runs: 500));
+
   property(
     "MAN-22: A refused value's `written` is what the manifest wrote in its "
     'place: a plain value as its text with its quotes, a list, a mapping, or '

@@ -28,6 +28,45 @@ enum Writing {
   plain,
 }
 
+/// The anchor and tag a manifest's text may open a key or a value with, each
+/// of which leaves what YAML reads it as standing.
+enum Adornment {
+  /// An anchor alone.
+  anchor,
+
+  /// The tag of the type YAML reads the key or value as.
+  tag,
+
+  /// An anchor, then the tag.
+  anchorThenTag,
+
+  /// The tag, then an anchor.
+  tagThenAnchor;
+
+  /// The anchor and tag opening [written], its anchor named for [place].
+  String of(String written, int place) {
+    final String anchor = '&a$place';
+    final String tag = switch (loadYamlNode(written)) {
+      YamlScalar(value: String()) => '!!str',
+      YamlScalar(value: int()) => '!!int',
+      YamlScalar(value: double()) => '!!float',
+      YamlScalar(value: bool()) => '!!bool',
+      YamlScalar(value: null) => '!!null',
+      final YamlNode node => throw ArgumentError.value(
+        node,
+        'written',
+        'is no scalar',
+      ),
+    };
+    return switch (this) {
+      .anchor => anchor,
+      .tag => tag,
+      .anchorThenTag => '$anchor $tag',
+      .tagThenAnchor => '$tag $anchor',
+    };
+  }
+}
+
 /// How a manifest's text lays out its `codebases`.
 enum Layout {
   /// In blocks, a line per key, each line ended by a line break.
@@ -44,24 +83,36 @@ enum Layout {
 
 /// The text of a manifest whose `codebases` holds [entries], with [top]'s
 /// fields after it at the top, each key and value written as [writing] says
-/// and `codebases` laid out as [layout] says.
+/// and `codebases` laid out as [layout] says, and each opened by the
+/// [Adornment] [adorned] gives it by its place in the text, where it gives
+/// one.
 String renderManifest(
   List<Entry> entries, {
   List<Field> top = const [],
   Writing writing = .quoted,
   Layout layout = .block,
+  Adornment Function(int place)? adorned,
 }) {
-  String written(String text) => switch (writing) {
-    .quoted => quoted(text),
-    .plain =>
-      readsBare(text) &&
-              switch (layout) {
-                .flow => !_flowIndicator.hasMatch(text),
-                .block || .unended => true,
-              }
-          ? text
-          : quoted(text),
-  };
+  int place = 0;
+  String written(String text) {
+    final String bare = switch (writing) {
+      .quoted => quoted(text),
+      .plain =>
+        readsBare(text) &&
+                switch (layout) {
+                  .flow => !_flowIndicator.hasMatch(text),
+                  .block || .unended => true,
+                }
+            ? text
+            : quoted(text),
+    };
+    final int at = place++;
+    return switch (adorned?.call(at)) {
+      null => bare,
+      final Adornment adornment => '${adornment.of(bare, at)} $bare',
+    };
+  }
+
   String flow(Iterable<Field> pairs) {
     final Iterable<String> parts = pairs.map(
       (Field pair) => '${pair.$1} : ${pair.$2} ',

@@ -133,6 +133,143 @@ codebases:
     });
   });
 
+  group('a plain value YAML types as a number, a bool or a null is read as '
+      'written without its anchor or its tag:', () {
+    final String digits = '12' * 20;
+    for (final (String what, String root, String read) in [
+      ('an anchor', '&a 12', '12'),
+      ('a tag', '!!int 12', '12'),
+      ('a tag its directive names', '!e!int 12', '12'),
+      ('an anchor then a tag', '&a !!int 12', '12'),
+      ('a tag then an anchor', '!!int &a 12', '12'),
+      ('an anchor on a line of its own', '&a\n      12', '12'),
+      ('an anchor and a comment', '&a # twelve\n      12', '12'),
+      ('a float', '!!float 1.50', '1.50'),
+      ('a bool', '&a !!bool true', 'true'),
+      ('a null', '&a !!null ~', '~'),
+    ]) {
+      test(what, () {
+        expect(
+          parseManifest(
+            '%TAG !e! tag:yaml.org,2002:\n---\n'
+            'codebases:\n'
+            '  app:\n    git: /srv/a.git\n    commit: $digits\n'
+            '    root: $root\n    toolchain: dart\n',
+          ),
+          isA<ManifestParsed>().having(
+            (p) => p.manifest.codebases,
+            'codebases',
+            [Git(codebase('app', '/srv/a.git', digits, read, .dart))],
+          ),
+        );
+      });
+    }
+
+    test('in a flow mapping', () {
+      expect(
+        parseManifest(
+          'codebases: {&n true : {git: /srv/a.git, toolchain: dart, '
+          'root: !!null null , commit: &c $digits }}\n',
+        ),
+        isA<ManifestParsed>().having((p) => p.manifest.codebases, 'codebases', [
+          Git(codebase('true', '/srv/a.git', digits, 'null', .dart)),
+        ]),
+      );
+    });
+
+    test('as a codebase name', () {
+      expect(
+        parseManifest(
+          'codebases:\n'
+          '  !!bool &n true:\n    git: /srv/a.git\n    commit: $digits\n'
+          '    toolchain: dart\n',
+        ),
+        isA<ManifestParsed>().having((p) => p.manifest.codebases, 'codebases', [
+          Git(codebase('true', '/srv/a.git', digits, '.', .dart)),
+        ]),
+      );
+    });
+
+    test('through an alias', () {
+      expect(
+        parseManifest(
+          'codebases:\n'
+          '  app:\n    git: /srv/a.git\n    commit: &c $digits\n'
+          '    root: &r 12\n    toolchain: dart\n'
+          '  bench:\n    git: /srv/b.git\n    commit: *c\n'
+          '    root: *r\n    toolchain: dart\n',
+        ),
+        isA<ManifestParsed>().having((p) => p.manifest.codebases, 'codebases', [
+          Git(codebase('app', '/srv/a.git', digits, '12', .dart)),
+          Git(codebase('bench', '/srv/b.git', digits, '12', .dart)),
+        ]),
+      );
+    });
+  });
+
+  group('a value written as nothing but its anchor or a tag YAML reads as a '
+      'null refuses, written as it stands:', () {
+    for (final String root in ['&a', '!!null', '&a !!null']) {
+      test(root, () {
+        expect(
+          parseManifest(
+            'codebases:\n  app:\n    git: /srv/a.git\n    commit: $_sha1\n'
+            '    root: $root\n    toolchain: dart\n',
+          ),
+          refused(
+            isA<BadValue>()
+                .having(
+                  (r) => r.path,
+                  'path',
+                  pathOf(['codebases', 'app', 'root']),
+                )
+                .having(
+                  (r) => r.written,
+                  'written',
+                  isA<WrittenText>().having((w) => w.text, 'text', root),
+                ),
+          ),
+        );
+      });
+    }
+  });
+
+  for (final String root in ['!!str', '&a !!str']) {
+    test('a value written as nothing but `$root` reads as `""` does', () {
+      String manifest(String root) =>
+          'codebases:\n  app:\n    git: /srv/a.git\n    commit: $_sha1\n'
+          '    root: $root\n    toolchain: dart\n';
+      expect(
+        parseManifest(manifest(root)),
+        isA<ManifestParsed>().having(
+          (p) => p.manifest.codebases,
+          'codebases',
+          (parseManifest(manifest('""')) as ManifestParsed).manifest.codebases,
+        ),
+      );
+    });
+  }
+
+  test('a quoted value a tag reads as a number refuses, written as it '
+      'stands', () {
+    expect(
+      parseManifest(
+        'codebases:\n  app:\n    git: /srv/a.git\n    commit: $_sha1\n'
+        '    root: !!int "12"\n    toolchain: dart\n',
+      ),
+      refused(
+        isA<BadValue>()
+            .having((r) => r.path, 'path', pathOf(['codebases', 'app', 'root']))
+            .having((r) => r.wanted, 'wanted', Wanted.rootInsideRepo)
+            .having(
+              (r) => r.written,
+              'written',
+              isA<WrittenText>().having((w) => w.text, 'text', '!!int "12"'),
+            ),
+      ),
+    );
+  });
+
   test('a manifest with no codebases comes back empty', () {
     expect(
       parseManifest('codebases: {}'),
