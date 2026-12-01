@@ -5,6 +5,7 @@ import 'package.dart';
 import 'stamp.dart';
 import 'stamped_codebase.dart';
 import 'stamped_package.dart';
+import 'stamped_package_of.dart';
 import 'survey.dart';
 import 'surveyed_package.dart';
 import 'worktree.dart';
@@ -27,9 +28,14 @@ bool stands(Codebase codebase, Survey survey) {
       stamp.sdk == survey.sdk &&
       survey.there &&
       _atPin(stamp.kind, survey.worktree) &&
-      stamp.packages.entries.every(
-        (MapEntry<Package, StampedPackage> entry) =>
-            _holds(entry.value, survey.packages[entry.key]),
+      Package.values.every(
+        (Package package) => switch (stampedPackageOf(stamp, package)) {
+          final StampedPackage stamped => _holds(
+            stamped,
+            survey.packages[package],
+          ),
+          null => true,
+        },
       );
 }
 

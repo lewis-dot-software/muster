@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:muster/src/model/content_hash.dart';
 import 'package:muster/src/model/git_codebase.dart';
+import 'package:muster/src/model/hosted_example.dart';
 import 'package:muster/src/model/parse_stamp.dart';
 import 'package:muster/src/model/render_stamp.dart';
 import 'package:muster/src/model/stamp.dart';
@@ -22,19 +23,22 @@ void main() {
     .dart,
   );
 
-  final Stamp git = stampOf(StampedGit(app, edits: null), {
-    .root: (source: .committed, lock: hash, packageConfig: hash),
-  }, .parse('3.13.7')!);
+  final Stamp git = stampOf(StampedGit(app, edits: null, example: null), (
+    source: .committed,
+    lock: hash,
+    packageConfig: hash,
+  ), .parse('3.13.7')!);
 
   final Stamp hostedStamp = stampOf(
     StampedHosted(
       hosted('dio', 'dio', '5.9.0', .asDependency, .flutter),
-      unresolved: null,
+      example: HostedExampleResolved((
+        source: .kept,
+        lock: hash,
+        packageConfig: hash,
+      )),
     ),
-    {
-      .root: (source: .kept, lock: hash, packageConfig: hash),
-      .example: (source: .kept, lock: hash, packageConfig: hash),
-    },
+    (source: .kept, lock: hash, packageConfig: hash),
     .parse('3.38.1')!,
   );
 
@@ -54,9 +58,9 @@ void main() {
       final Stamp stamp = stampOf(
         StampedHosted(
           hosted('dio', package, '5.9.0', .alone, .dart),
-          unresolved: null,
+          example: const NoHostedExample(),
         ),
-        {.root: (source: .kept, lock: hash, packageConfig: hash)},
+        (source: .kept, lock: hash, packageConfig: hash),
         .parse('3.13.7')!,
       );
       expect(
@@ -112,8 +116,8 @@ void main() {
   test('a git stamp of a resolve that edited its tracked files names their '
       'hash, and is read back', () {
     final Stamp edited = stampOf(
-      StampedGit(app, edits: .of([2])),
-      git.packages,
+      StampedGit(app, edits: .of([2]), example: null),
+      git.root,
       git.sdk,
     );
     expect(jsonOf(edited)['edits'], ContentHash.of([2]).hex);
@@ -123,12 +127,12 @@ void main() {
   final Stamp unresolvedStamp = stampOf(
     StampedHosted(
       hosted('freezed', 'freezed', '4.0.3', .alone, .dart),
-      unresolved: (
+      example: HostedExampleUnresolved((
         dependency: .parse('freezed_annotation')!,
         path: '../../freezed_annotation',
-      ),
+      )),
     ),
-    {.root: (source: .kept, lock: hash, packageConfig: hash)},
+    (source: .kept, lock: hash, packageConfig: hash),
     .parse('3.38.1')!,
   );
 

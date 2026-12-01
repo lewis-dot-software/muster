@@ -3,12 +3,13 @@ import 'dart:convert';
 import 'content_hash.dart';
 import 'git_codebase.dart';
 import 'hosted_codebase.dart';
-import 'outside_path.dart';
+import 'hosted_example.dart';
 import 'package.dart';
 import 'package_name.dart';
 import 'stamp.dart';
 import 'stamped_codebase.dart';
 import 'stamped_package.dart';
+import 'stamped_package_of.dart';
 
 /// The text of [stamp], a JSON object of its values, its codebase's as its
 /// kind writes them, its packages in [Package]'s order, its unresolved
@@ -29,10 +30,7 @@ String renderStamp(Stamp stamp) {
       },
       {'unresolved': null, 'edits': edits?.hex},
     ),
-    StampedHosted(
-      :final HostedCodebase hosted,
-      :final OutsidePath? unresolved,
-    ) =>
+    StampedHosted(:final HostedCodebase hosted, :final HostedExample example) =>
       (
         {
           'name': hosted.name.name,
@@ -42,12 +40,12 @@ String renderStamp(Stamp stamp) {
           'toolchain': hosted.toolchain.name,
         },
         {
-          'unresolved': switch (unresolved) {
-            (:final PackageName dependency, :final String path) => {
-              'dependency': dependency.name,
-              'path': path,
-            },
-            null => null,
+          'unresolved': switch (example) {
+            HostedExampleUnresolved(
+              outside: (:final PackageName dependency, :final String path),
+            ) =>
+              {'dependency': dependency.name, 'path': path},
+            NoHostedExample() || HostedExampleResolved() => null,
           },
           'edits': null,
         },
@@ -55,7 +53,7 @@ String renderStamp(Stamp stamp) {
   };
   final Map<String, Object?> packages = {
     for (final Package package in Package.values)
-      if (stamp.packages[package] case final StampedPackage stamped)
+      if (stampedPackageOf(stamp, package) case final StampedPackage stamped)
         package.name: {
           'source': stamped.source.name,
           'lock': stamped.lock.hex,

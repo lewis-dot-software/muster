@@ -18,6 +18,7 @@ import '../model/choose_hosted_resolve.dart';
 import '../model/fetch_outcome.dart';
 import '../model/git_codebase.dart';
 import '../model/hosted_codebase.dart';
+import '../model/hosted_example.dart';
 import '../model/kept_lock_path.dart';
 import '../model/lock_choice.dart';
 import '../model/lock_source.dart';
@@ -131,7 +132,10 @@ class Checkouts {
       };
       return (
         package: handedOut(at, Git(codebase)),
-        example: stampedExample(stamp, packageIn(at, codebase.root, .example)),
+        example: stampedExample(
+          stamp.kind,
+          packageIn(at, codebase.root, .example),
+        ),
         sdk: survey.sdk,
       );
     });
@@ -150,7 +154,10 @@ class Checkouts {
       };
       return (
         package: handedOut(at, Hosted(codebase)),
-        example: stampedExample(stamp, hostedPackage(at, codebase, .example)),
+        example: stampedExample(
+          stamp.kind,
+          hostedPackage(at, codebase, .example),
+        ),
         sdk: survey.sdk,
       );
     });
@@ -178,8 +185,17 @@ class Checkouts {
       ),
     );
     return _stamp(at, (
-      kind: StampedHosted(codebase, unresolved: unpacked.unresolved),
-      packages: packages,
+      kind: StampedHosted(
+        codebase,
+        example: switch (unpacked.example) {
+          NotHeld() => const NoHostedExample(),
+          LeftUnresolved(:final OutsidePath outside) => HostedExampleUnresolved(
+            outside,
+          ),
+          Resolves() => HostedExampleResolved(packages[Package.example]!),
+        },
+      ),
+      root: packages[Package.root]!,
       sdk: survey.sdk,
     ));
   }
@@ -330,8 +346,12 @@ class Checkouts {
       chosen,
     );
     return _stamp(at, (
-      kind: StampedGit(codebase, edits: (await _worktree(at))?.edits),
-      packages: packages,
+      kind: StampedGit(
+        codebase,
+        edits: (await _worktree(at))?.edits,
+        example: packages[Package.example],
+      ),
+      root: packages[Package.root]!,
       sdk: survey.sdk,
     ));
   }
@@ -411,8 +431,8 @@ class Checkouts {
   /// overrides written where it needs them to resolve alone and holds none.
   ///
   /// Returns the packages it resolves, as [chooseHostedResolve] chooses
-  /// them, beside the path dependency that leaves its example unresolved,
-  /// with no overrides written, where one does.
+  /// them, beside what it chooses for the example, which is left with no
+  /// overrides written where a path dependency leaves it unresolved.
   Future<_Unpacked> _unpack(CheckoutPath at, HostedCodebase codebase) async {
     await removeDirectory(at.path);
     await fileAct(at.path, () => Directory(at.path).create(recursive: true));
@@ -428,7 +448,7 @@ class Checkouts {
         );
     }
     final Set<Package> packages = {};
-    OutsidePath? unresolved;
+    HostedResolve example = const NotHeld();
     for (final Package package in Package.values) {
       // The root's own pubspec, under either resolution, since the package
       // around it is muster's.
@@ -442,17 +462,22 @@ class Checkouts {
         package,
       ).overrides;
       final String? served = await _textIfThere(at, path.path);
-      switch (chooseHostedResolve(
+      final HostedResolve resolve = chooseHostedResolve(
         package,
         pubspec: await _textIfThere(at, pubspec.path),
         served: served,
         host: codebase.package,
         os: at.os,
-      )) {
-        case NotHeld():
+      );
+      switch (package) {
+        case .root:
           break;
-        case LeftUnresolved(:final OutsidePath outside):
-          unresolved = outside;
+        case .example:
+          example = resolve;
+      }
+      switch (resolve) {
+        case NotHeld() || LeftUnresolved():
+          break;
         case Resolves(:final PublishedPubspec published):
           packages.add(package);
           if (pubspecOverrides(
@@ -471,7 +496,7 @@ class Checkouts {
     }
     return (
       packages: (packages: packages, locked: const <Package>{}),
-      unresolved: unresolved,
+      example: example,
     );
   }
 
@@ -701,6 +726,6 @@ class Checkouts {
 /// The code git exits with where it finds no repo it can read.
 const int _notARepo = 128;
 
-/// What a hosted package unpacked holds of its [packages], and the path
-/// dependency that left its example [unresolved], null where none did.
-typedef _Unpacked = ({AtCommit packages, OutsidePath? unresolved});
+/// What a hosted package unpacked holds of its [packages], and what it
+/// chose for its [example].
+typedef _Unpacked = ({AtCommit packages, HostedResolve example});

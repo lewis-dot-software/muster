@@ -6,12 +6,13 @@ import 'package:muster/src/model/commit.dart';
 import 'package:muster/src/model/content_hash.dart';
 import 'package:muster/src/model/git_codebase.dart';
 import 'package:muster/src/model/hosted_codebase.dart';
-import 'package:muster/src/model/outside_path.dart';
+import 'package:muster/src/model/hosted_example.dart';
 import 'package:muster/src/model/package.dart';
 import 'package:muster/src/model/sdk_version.dart';
 import 'package:muster/src/model/stamp.dart';
 import 'package:muster/src/model/stamped_codebase.dart';
 import 'package:muster/src/model/stamped_package.dart';
+import 'package:muster/src/model/stamped_package_of.dart';
 import 'package:muster/src/model/stands.dart';
 import 'package:muster/src/model/survey.dart';
 import 'package:muster/src/model/surveyed_package.dart';
@@ -113,7 +114,7 @@ Survey _survey(
 ) {
   final Map<Package, SurveyedPackage> packages = {
     for (final Package package in Package.values)
-      package: switch (stamp.packages[package]) {
+      package: switch (stampedPackageOf(stamp, package)) {
         final StampedPackage stamped => (
           lock: package == at && offs.contains(_Off.lockGone)
               ? null
@@ -139,9 +140,9 @@ Survey _survey(
               : stamped.packageConfig,
         ),
         null when noise.contains(_Noise.unstampedPackage) => (
-          lock: stamp.packages[Package.root]!.lock,
-          keptLock: stamp.packages[Package.root]!.lock,
-          packageConfig: stamp.packages[Package.root]!.packageConfig,
+          lock: stamp.root.lock,
+          keptLock: stamp.root.lock,
+          packageConfig: stamp.root.packageConfig,
         ),
         null => (lock: null, keptLock: null, packageConfig: null),
       },
@@ -263,7 +264,7 @@ Survey _hostedSurvey(
     there: !offs.contains(_HostedOff.handedOutGone),
     packages: {
       for (final Package package in Package.values)
-        package: switch (stamp.packages[package]) {
+        package: switch (stampedPackageOf(stamp, package)) {
           final StampedPackage stamped => (
             lock: off(package, .lockGone)
                 ? null
@@ -282,9 +283,9 @@ Survey _hostedSurvey(
                 : stamped.packageConfig,
           ),
           null when unstamped => (
-            lock: stamp.packages[Package.root]!.lock,
-            keptLock: stamp.packages[Package.root]!.lock,
-            packageConfig: stamp.packages[Package.root]!.packageConfig,
+            lock: stamp.root.lock,
+            keptLock: stamp.root.lock,
+            packageConfig: stamp.root.packageConfig,
           ),
           null => (lock: null, keptLock: null, packageConfig: null),
         },
@@ -318,9 +319,14 @@ void main() {
     );
     final Package at = draw(.element(packages.keys.toList()), label: 'at');
     final ContentHash? edits = draw(anyEdits, label: 'edits');
+    final Map<Package, StampedPackage> stamped = _keptWhereOff(
+      packages,
+      at,
+      offs,
+    );
     final Stamp stamp = stampOf(
-      StampedGit(drawn, edits: edits),
-      _keptWhereOff(packages, at, offs),
+      StampedGit(drawn, edits: edits, example: stamped[Package.example]),
+      stamped[Package.root]!,
       sdk,
     );
     // Edits gone where some were stamped, or any where none were.
@@ -377,18 +383,19 @@ void main() {
           )
         : null;
     final bool unstamped = draw(.boolean(), label: 'unstamped');
-    final OutsidePath? unresolved = packages.containsKey(Package.example)
-        ? null
-        : draw(
-            .oneOf([
-              .element([null]),
-              anyOutsidePath,
-            ]),
-            label: 'unresolved',
-          );
+    final HostedExample example = switch (packages[Package.example]) {
+      final StampedPackage example => HostedExampleResolved(example),
+      null => draw(
+        .oneOf([
+          .element([const NoHostedExample()]),
+          anyOutsidePath.map(HostedExampleUnresolved.new),
+        ]),
+        label: 'example',
+      ),
+    };
     final Stamp stamp = stampOf(
-      StampedHosted(codebase, unresolved: unresolved),
-      packages,
+      StampedHosted(codebase, example: example),
+      packages[Package.root]!,
       sdk,
     );
     expect(

@@ -15,6 +15,7 @@ import 'package:muster/src/model/kept_lock_path.dart';
 import 'package:muster/src/model/package.dart';
 import 'package:muster/src/model/parse_stamp.dart';
 import 'package:muster/src/model/stamp.dart';
+import 'package:muster/src/model/stamped_package_of.dart';
 import 'package:muster/src/model/toolchain.dart';
 import 'package:muster/src/store/runner.dart';
 import 'package:muster/src/store/store_fault.dart';
@@ -709,12 +710,12 @@ void main() {
             final String reason = '${handout.name} ${package.name}';
             expect(
               ContentHash.of(await File(path.lock.path).readAsBytes()),
-              stamp.packages[package]!.lock,
+              stampedPackageOf(stamp, package)!.lock,
               reason: reason,
             );
             expect(
               ContentHash.of(await File(path.packageConfig.path).readAsBytes()),
-              stamp.packages[package]!.packageConfig,
+              stampedPackageOf(stamp, package)!.packageConfig,
               reason: reason,
             );
             expect(await configuredIn(path), names, reason: reason);

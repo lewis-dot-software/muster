@@ -10,11 +10,12 @@ import 'package:muster/src/model/git_codebase.dart';
 import 'package:muster/src/model/kept_lock_path.dart';
 import 'package:muster/src/model/lock_source.dart';
 import 'package:muster/src/model/locks_directory.dart';
-import 'package:muster/src/model/package.dart';
 import 'package:muster/src/model/package_path.dart';
 import 'package:muster/src/model/parse_stamp.dart';
 import 'package:muster/src/model/sdk_version.dart';
 import 'package:muster/src/model/stamp.dart';
+import 'package:muster/src/model/stamped_package_of.dart';
+import 'package:muster/src/model/stamped_codebase.dart';
 import 'package:muster/src/model/toolchain.dart';
 import 'package:muster/src/store/checkouts.dart';
 import 'package:path/path.dart' as p;
@@ -176,7 +177,14 @@ void main() {
             .exists(),
         isTrue,
       );
-      expect((await stamp())?.packages.keys, [Package.root, Package.example]);
+      expect(
+        (await stamp())?.kind,
+        isA<StampedGit>().having(
+          (StampedGit kind) => kind.example,
+          'example',
+          isNotNull,
+        ),
+      );
       expect(
         resolved.example,
         ExampleResolved(
@@ -202,7 +210,14 @@ void main() {
         await Directory(inCheckout('example/.dart_tool')).exists(),
         isFalse,
       );
-      expect((await stamp())?.packages.keys, [Package.root]);
+      expect(
+        (await stamp())?.kind,
+        isA<StampedGit>().having(
+          (StampedGit kind) => kind.example,
+          'example',
+          isNull,
+        ),
+      );
       expect(none.example, const NoExample());
     });
 
@@ -245,10 +260,10 @@ void main() {
             .exists(),
         isTrue,
       );
-      expect(
-        (await stamp())?.packages[Package.example]?.source,
-        LockSource.kept,
-      );
+      expect(switch (await stamp()) {
+        final Stamp stamp => stampedPackageOf(stamp, .example)?.source,
+        null => null,
+      }, LockSource.kept);
     });
 
     test('every kept lock is in place before any package resolves, and each '

@@ -4,6 +4,7 @@ import 'package:muster/src/model/parse_stamp.dart';
 import 'package:muster/src/model/render_stamp.dart';
 import 'package:muster/src/model/stamp.dart';
 import 'package:muster/src/model/stamped_codebase.dart';
+import 'package:muster/src/model/stamped_package.dart';
 import 'package:test/test.dart';
 
 import '../support/manifests.dart';
@@ -29,17 +30,19 @@ void main() {
       'was written from.', (Draw draw) {
     final Stamp drawn = draw(anyStamp, label: 'stamp');
     final Stamp stamp = switch (drawn.kind) {
-      StampedGit(:final ContentHash? edits) => stampOf(
-        StampedGit(
-          draw(
-            anyGitCodebase(urls: _anyUrl, roots: _anyRoot),
-            label: 'git',
+      StampedGit(:final ContentHash? edits, :final StampedPackage? example) =>
+        stampOf(
+          StampedGit(
+            draw(
+              anyGitCodebase(urls: _anyUrl, roots: _anyRoot),
+              label: 'git',
+            ),
+            edits: edits,
+            example: example,
           ),
-          edits: edits,
+          drawn.root,
+          drawn.sdk,
         ),
-        drawn.packages,
-        drawn.sdk,
-      ),
       StampedHosted() => drawn,
     };
     expect(parseStamp(renderStamp(stamp)), sameStamp(stamp));
