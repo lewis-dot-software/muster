@@ -3,6 +3,7 @@ import 'content_hash.dart';
 import 'git_codebase.dart';
 import 'package.dart';
 import 'stamp.dart';
+import 'stamped_codebase.dart';
 import 'stamped_package.dart';
 import 'survey.dart';
 import 'surveyed_package.dart';
@@ -22,26 +23,24 @@ bool stands(Codebase codebase, Survey survey) {
   if (stamp == null) {
     return false;
   }
-  return stamp.codebase == codebase &&
+  return stamp.kind.codebase == codebase &&
       stamp.sdk == survey.sdk &&
       survey.there &&
-      _atPin(codebase, survey.worktree, stamp.edits) &&
+      _atPin(stamp.kind, survey.worktree) &&
       stamp.packages.entries.every(
         (MapEntry<Package, StampedPackage> entry) =>
             _holds(entry.value, survey.packages[entry.key]),
       );
 }
 
-/// Whether [worktree] stands at [codebase]'s pin holding [edits] alone,
-/// which a hosted codebase's checkout, holding no git, always does.
-bool _atPin(Codebase codebase, Worktree? worktree, ContentHash? edits) =>
-    switch (codebase) {
-      Git(codebase: final GitCodebase git) =>
-        worktree != null &&
-            worktree.head == git.commit &&
-            worktree.edits == edits,
-      Hosted() => true,
-    };
+/// Whether [worktree] stands at the pin [kind] stamps, holding the edits it
+/// stamps alone, which a hosted codebase's checkout, holding no git, always
+/// does.
+bool _atPin(StampedCodebase kind, Worktree? worktree) => switch (kind) {
+  StampedGit(:final GitCodebase git, :final ContentHash? edits) =>
+    worktree != null && worktree.head == git.commit && worktree.edits == edits,
+  StampedHosted() => true,
+};
 
 bool _holds(StampedPackage stamped, SurveyedPackage? surveyed) =>
     surveyed != null &&

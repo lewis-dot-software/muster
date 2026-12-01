@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'codebase.dart';
 import 'codebase_name.dart';
 import 'commit.dart';
 import 'content_hash.dart';
@@ -14,14 +13,15 @@ import 'repo_root.dart';
 import 'resolution.dart';
 import 'sdk_version.dart';
 import 'stamp.dart';
+import 'stamped_codebase.dart';
 import 'stamped_package.dart';
 import 'toolchain.dart';
 
 /// The stamp [text] holds, a JSON object of a stamp's values, or null where it
 /// holds none: text that is no JSON object of exactly the keys of a stamp of
-/// one kind, a value its key cannot take, packages that leave out the
-/// root, an unresolved example beside a stamped one, or edits beside a
-/// hosted codebase.
+/// one kind, a value its key cannot take, the other kind's value set,
+/// packages that leave out the root, or an unresolved example beside a
+/// stamped one.
 Stamp? parseStamp(String text) {
   final Object? json;
   try {
@@ -33,34 +33,17 @@ Stamp? parseStamp(String text) {
       case {
         'sdk': final String sdk,
         'packages': final Map<String, Object?> packages,
-        'unresolved': final Object? unresolved,
-        'edits': final Object? edits,
       }
       when json.length == _stampKeys) {
     final Map<Package, StampedPackage>? stamped = _packages(packages);
-    if ((
-          _codebase(json),
-          SdkVersion.parse(sdk),
-          _unresolved(unresolved),
-          _edits(edits),
-        )
-        case (
-          final Codebase codebase,
-          final SdkVersion sdk,
-          (final OutsidePath? outside,),
-          (final ContentHash? edits,),
-        )
+    if ((_kind(json), SdkVersion.parse(sdk))
+        case (final StampedCodebase kind, final SdkVersion sdk)
         when stamped != null &&
             stamped.containsKey(Package.root) &&
-            (outside == null || !stamped.containsKey(Package.example)) &&
-            (edits == null || codebase is Git)) {
-      return (
-        codebase: codebase,
-        packages: stamped,
-        unresolved: outside,
-        edits: edits,
-        sdk: sdk,
-      );
+            !(kind is StampedHosted &&
+                kind.unresolved != null &&
+                stamped.containsKey(Package.example))) {
+      return (kind: kind, packages: stamped, sdk: sdk);
     }
   }
   return null;
@@ -108,15 +91,19 @@ const int _packageKeys = 3;
 final Map<String, Package> _packageNames = Package.values.asNameMap();
 final Map<String, LockSource> _sources = LockSource.values.asNameMap();
 
-/// The codebase a stamp's object [json] names, by the keys of its kind, or
-/// null where it names none.
-Codebase? _codebase(Map<Object?, Object?> json) => switch (json) {
+/// The codebase a stamp's object [json] names, by the keys of its kind, with
+/// what a resolve of that kind leaves, or null where it names none: a git
+/// codebase's edits beside no unresolved example, or a hosted codebase's
+/// unresolved example beside no edits.
+StampedCodebase? _kind(Map<Object?, Object?> json) => switch (json) {
   {
     'name': final String name,
     'git': final String git,
     'commit': final String commit,
     'root': final String root,
     'toolchain': final String toolchain,
+    'edits': final Object? edits,
+    'unresolved': null,
   } =>
     switch ((
       CodebaseName.parse(name),
@@ -124,6 +111,7 @@ Codebase? _codebase(Map<Object?, Object?> json) => switch (json) {
       Commit.parse(commit),
       RepoRoot.parse(root),
       Toolchain.parse(toolchain),
+      _edits(edits),
     )) {
       (
         final CodebaseName name,
@@ -131,14 +119,15 @@ Codebase? _codebase(Map<Object?, Object?> json) => switch (json) {
         final Commit commit,
         final RepoRoot root,
         final Toolchain toolchain,
+        (final ContentHash? edits,),
       ) =>
-        Git((
+        StampedGit((
           name: name,
           url: url,
           commit: commit,
           root: root,
           toolchain: toolchain,
-        )),
+        ), edits: edits),
       _ => null,
     },
   {
@@ -147,6 +136,8 @@ Codebase? _codebase(Map<Object?, Object?> json) => switch (json) {
     'version': final String version,
     'resolution': final String resolution,
     'toolchain': final String toolchain,
+    'unresolved': final Object? unresolved,
+    'edits': null,
   } =>
     switch ((
       CodebaseName.parse(name),
@@ -154,6 +145,7 @@ Codebase? _codebase(Map<Object?, Object?> json) => switch (json) {
       PackageVersion.parse(version),
       Resolution.parse(resolution),
       Toolchain.parse(toolchain),
+      _unresolved(unresolved),
     )) {
       (
         final CodebaseName name,
@@ -161,14 +153,15 @@ Codebase? _codebase(Map<Object?, Object?> json) => switch (json) {
         final PackageVersion version,
         final Resolution resolution,
         final Toolchain toolchain,
+        (final OutsidePath? outside,),
       ) =>
-        Hosted((
+        StampedHosted((
           name: name,
           package: package,
           version: version,
           resolution: resolution,
           toolchain: toolchain,
-        )),
+        ), unresolved: outside),
       _ => null,
     },
   _ => null,

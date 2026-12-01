@@ -117,7 +117,7 @@ void main() {
     expect(await head(), pin.hash);
     expect(await commonDir(), await resolvedClone(codebaseOf(origin, pin)));
     expect(await File(checkout.package.packageConfig.path).exists(), isTrue);
-    expect((await stamp())?.codebase, Git(codebaseOf(origin, pin)));
+    expect((await stamp())?.kind.codebase, Git(codebaseOf(origin, pin)));
   });
 
   test('a checkout that stands comes back with nothing run but the '
@@ -329,7 +329,7 @@ void main() {
       );
       expect(madeAgain(), isFalse);
       expect(await head(), locked.commit.hash);
-      expect((await stamp())?.codebase, Git(locked));
+      expect((await stamp())?.kind.codebase, Git(locked));
     });
 
     test('a root with neither lock fails as Unlocked, naming the root\'s kept '

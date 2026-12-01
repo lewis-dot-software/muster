@@ -64,7 +64,8 @@ void main() {
     expect(await File(checkout.package.packageConfig.path).exists(), isTrue);
     expect(
       parseStamp(await File(appCheckout(checkouts).stamp.path).readAsString())
-          ?.codebase,
+          ?.kind
+          .codebase,
       Hosted(codebase),
     );
   });

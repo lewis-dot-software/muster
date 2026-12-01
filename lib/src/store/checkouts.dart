@@ -39,6 +39,7 @@ import '../model/read_status.dart';
 import '../model/render_stamp.dart';
 import '../model/sdk_version.dart';
 import '../model/stamp.dart';
+import '../model/stamped_codebase.dart';
 import '../model/stamped_package.dart';
 import '../model/status.dart';
 import '../model/stamped_example.dart';
@@ -166,7 +167,7 @@ class Checkouts {
   ) async {
     await _unstamp(at);
     final _Unpacked unpacked = await _unpack(at, codebase);
-    return _resolveAndStamp(
+    final Map<Package, StampedPackage> packages = await _resolveAll(
       Hosted(codebase),
       locks,
       at,
@@ -175,9 +176,12 @@ class Checkouts {
         locks,
         chooseLocks(unpacked.packages, await _kept(Hosted(codebase), locks)),
       ),
-      unpacked.unresolved,
-      survey.sdk,
     );
+    return _stamp(at, (
+      kind: StampedHosted(codebase, unresolved: unpacked.unresolved),
+      packages: packages,
+      sdk: survey.sdk,
+    ));
   }
 
   /// The kept locks, in [locks], that [codebase]'s packages lack, each
@@ -319,7 +323,17 @@ class Checkouts {
     );
     await _unstamp(at);
     await _place(at, clone, codebase);
-    return _resolveAndStamp(Git(codebase), locks, at, chosen, null, survey.sdk);
+    final Map<Package, StampedPackage> packages = await _resolveAll(
+      Git(codebase),
+      locks,
+      at,
+      chosen,
+    );
+    return _stamp(at, (
+      kind: StampedGit(codebase, edits: (await _worktree(at))?.edits),
+      packages: packages,
+      sdk: survey.sdk,
+    ));
   }
 
   /// The lock each package resolves on in [choice], or a [StoreFault] of
@@ -344,17 +358,13 @@ class Checkouts {
   };
 
   /// [codebase]'s packages in the checkout at [at], each with the lock
-  /// [chosen] for it in place, resolved by [codebase]'s toolchain, and the
-  /// stamp written last, recording [sdk], the edits the resolves left in a
-  /// git checkout's tracked files, and the path dependency that left its
-  /// example [unresolved], where one did. Returns the stamp.
-  Future<Stamp> _resolveAndStamp(
+  /// [chosen] for it in place, resolved by [codebase]'s toolchain. Returns
+  /// what the stamp records of each.
+  Future<Map<Package, StampedPackage>> _resolveAll(
     Codebase codebase,
     LocksDirectory locks,
     CheckoutPath at,
     Map<Package, LockSource> chosen,
-    OutsidePath? unresolved,
-    SdkVersion sdk,
   ) async {
     // Every lock is in place before any package resolves, so no resolve
     // meets a package still lacking its lock.
@@ -382,16 +392,12 @@ class Checkouts {
         source,
       );
     }
-    final Stamp stamp = (
-      codebase: codebase,
-      packages: .unmodifiable(packages),
-      unresolved: unresolved,
-      edits: switch (codebase) {
-        Git() => (await _worktree(at))?.edits,
-        Hosted() => null,
-      },
-      sdk: sdk,
-    );
+    return .unmodifiable(packages);
+  }
+
+  /// Writes [stamp] as the stamp of the checkout at [at]. Returns the
+  /// stamp.
+  Future<Stamp> _stamp(CheckoutPath at, Stamp stamp) async {
     await fileAct(
       at.stamp.path,
       () => File(at.stamp.path).writeAsString(renderStamp(stamp)),

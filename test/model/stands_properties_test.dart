@@ -10,6 +10,7 @@ import 'package:muster/src/model/outside_path.dart';
 import 'package:muster/src/model/package.dart';
 import 'package:muster/src/model/sdk_version.dart';
 import 'package:muster/src/model/stamp.dart';
+import 'package:muster/src/model/stamped_codebase.dart';
 import 'package:muster/src/model/stamped_package.dart';
 import 'package:muster/src/model/stands.dart';
 import 'package:muster/src/model/survey.dart';
@@ -98,12 +99,13 @@ Map<Package, StampedPackage> _keptWhereOff(
         : value,
 };
 
-/// The survey of a checkout stamped [stamp] at [commit] that stands, then
-/// fallen off by [offs] on its package [at], its tracked files then holding
-/// [otherEdits], and changed by [noise].
+/// The survey of a checkout stamped [stamp] at [commit] with the tracked
+/// files' [edits] that stands, then fallen off by [offs] on its package [at],
+/// its tracked files then holding [otherEdits], and changed by [noise].
 Survey _survey(
   Stamp stamp,
   Commit commit,
+  ContentHash? edits,
   Set<_Off> offs,
   Set<_Noise> noise,
   Package at,
@@ -146,7 +148,7 @@ Survey _survey(
   };
   final Worktree worktree = (
     head: offs.contains(_Off.head) ? _otherCommit(commit) : commit,
-    edits: offs.contains(_Off.edits) ? otherEdits : stamp.edits,
+    edits: offs.contains(_Off.edits) ? otherEdits : edits,
   );
   return (
     sdk: offs.contains(_Off.sdk) ? .parse('${stamp.sdk.version}9')! : stamp.sdk,
@@ -317,10 +319,9 @@ void main() {
     final Package at = draw(.element(packages.keys.toList()), label: 'at');
     final ContentHash? edits = draw(anyEdits, label: 'edits');
     final Stamp stamp = stampOf(
-      Git(drawn),
+      StampedGit(drawn, edits: edits),
       _keptWhereOff(packages, at, offs),
       sdk,
-      edits: edits,
     );
     // Edits gone where some were stamped, or any where none were.
     final ContentHash? otherEdits = switch (edits) {
@@ -332,7 +333,7 @@ void main() {
     expect(
       stands(
         Git(codebase),
-        _survey(stamp, drawn.commit, offs, noise, at, otherEdits),
+        _survey(stamp, drawn.commit, edits, offs, noise, at, otherEdits),
       ),
       offs.isEmpty,
     );
@@ -386,10 +387,9 @@ void main() {
             label: 'unresolved',
           );
     final Stamp stamp = stampOf(
-      Hosted(codebase),
+      StampedHosted(codebase, unresolved: unresolved),
       packages,
       sdk,
-      unresolved: unresolved,
     );
     expect(
       stands(

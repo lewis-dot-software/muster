@@ -1,8 +1,9 @@
 import 'package:grit/grit.dart';
-import 'package:muster/src/model/codebase.dart';
+import 'package:muster/src/model/content_hash.dart';
 import 'package:muster/src/model/parse_stamp.dart';
 import 'package:muster/src/model/render_stamp.dart';
 import 'package:muster/src/model/stamp.dart';
+import 'package:muster/src/model/stamped_codebase.dart';
 import 'package:test/test.dart';
 
 import '../support/manifests.dart';
@@ -27,20 +28,19 @@ void main() {
   property('STO-18: A stamp written and then read gives back the values it '
       'was written from.', (Draw draw) {
     final Stamp drawn = draw(anyStamp, label: 'stamp');
-    final Stamp stamp = switch (drawn.codebase) {
-      Git() => (
-        codebase: Git(
+    final Stamp stamp = switch (drawn.kind) {
+      StampedGit(:final ContentHash? edits) => stampOf(
+        StampedGit(
           draw(
             anyGitCodebase(urls: _anyUrl, roots: _anyRoot),
             label: 'git',
           ),
+          edits: edits,
         ),
-        packages: drawn.packages,
-        unresolved: drawn.unresolved,
-        edits: drawn.edits,
-        sdk: drawn.sdk,
+        drawn.packages,
+        drawn.sdk,
       ),
-      Hosted() => drawn,
+      StampedHosted() => drawn,
     };
     expect(parseStamp(renderStamp(stamp)), sameStamp(stamp));
   });

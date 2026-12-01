@@ -1,10 +1,11 @@
 import 'dart:convert';
 
-import 'package:muster/src/model/codebase.dart';
 import 'package:muster/src/model/content_hash.dart';
+import 'package:muster/src/model/git_codebase.dart';
 import 'package:muster/src/model/parse_stamp.dart';
 import 'package:muster/src/model/render_stamp.dart';
 import 'package:muster/src/model/stamp.dart';
+import 'package:muster/src/model/stamped_codebase.dart';
 import 'package:test/test.dart';
 
 import '../support/manifests.dart';
@@ -13,14 +14,23 @@ import '../support/stamps.dart';
 void main() {
   final ContentHash hash = .of([1]);
 
-  final Stamp git = stampOf(
-    Git(codebase('app', 'https://example.com/app.git', 'a' * 40, '.', .dart)),
-    {.root: (source: .committed, lock: hash, packageConfig: hash)},
-    .parse('3.13.7')!,
+  final GitCodebase app = codebase(
+    'app',
+    'https://example.com/app.git',
+    'a' * 40,
+    '.',
+    .dart,
   );
 
+  final Stamp git = stampOf(StampedGit(app, edits: null), {
+    .root: (source: .committed, lock: hash, packageConfig: hash),
+  }, .parse('3.13.7')!);
+
   final Stamp hostedStamp = stampOf(
-    Hosted(hosted('dio', 'dio', '5.9.0', .asDependency, .flutter)),
+    StampedHosted(
+      hosted('dio', 'dio', '5.9.0', .asDependency, .flutter),
+      unresolved: null,
+    ),
     {
       .root: (source: .kept, lock: hash, packageConfig: hash),
       .example: (source: .kept, lock: hash, packageConfig: hash),
@@ -42,7 +52,10 @@ void main() {
       'read back', () {
     for (final String package in ['_fe_analyzer_shared', 'Dio', 'a.b']) {
       final Stamp stamp = stampOf(
-        Hosted(hosted('dio', package, '5.9.0', .alone, .dart)),
+        StampedHosted(
+          hosted('dio', package, '5.9.0', .alone, .dart),
+          unresolved: null,
+        ),
         {.root: (source: .kept, lock: hash, packageConfig: hash)},
         .parse('3.13.7')!,
       );
@@ -52,6 +65,27 @@ void main() {
         reason: package,
       );
     }
+  });
+
+  test('a git stamp names its URL, commit and root, and no unresolved '
+      'example', () {
+    expect(jsonOf(git), {
+      'name': 'app',
+      'git': 'https://example.com/app.git',
+      'commit': 'a' * 40,
+      'root': '.',
+      'toolchain': 'dart',
+      'sdk': '3.13.7',
+      'packages': {
+        'root': {
+          'source': 'committed',
+          'lock': hash.hex,
+          'packageConfig': hash.hex,
+        },
+      },
+      'unresolved': null,
+      'edits': null,
+    });
   });
 
   test('a hosted stamp names its package, version and resolution', () {
@@ -78,23 +112,24 @@ void main() {
   test('a git stamp of a resolve that edited its tracked files names their '
       'hash, and is read back', () {
     final Stamp edited = stampOf(
-      git.codebase,
+      StampedGit(app, edits: .of([2])),
       git.packages,
       git.sdk,
-      edits: .of([2]),
     );
     expect(jsonOf(edited)['edits'], ContentHash.of([2]).hex);
     expect(parseStamp(jsonEncode(jsonOf(edited))), sameStamp(edited));
   });
 
   final Stamp unresolvedStamp = stampOf(
-    Hosted(hosted('freezed', 'freezed', '4.0.3', .alone, .dart)),
+    StampedHosted(
+      hosted('freezed', 'freezed', '4.0.3', .alone, .dart),
+      unresolved: (
+        dependency: .parse('freezed_annotation')!,
+        path: '../../freezed_annotation',
+      ),
+    ),
     {.root: (source: .kept, lock: hash, packageConfig: hash)},
     .parse('3.38.1')!,
-    unresolved: (
-      dependency: .parse('freezed_annotation')!,
-      path: '../../freezed_annotation',
-    ),
   );
 
   test('a stamp of an example left unresolved names its path dependency, and '
@@ -162,6 +197,8 @@ void main() {
     final Map<String, Object?> badEdits = jsonOf(git)..['edits'] = 'abc';
     final Map<String, Object?> hostedEdits = jsonOf(hostedStamp)
       ..['edits'] = hash.hex;
+    final Map<String, Object?> gitUnresolved = jsonOf(git)
+      ..['unresolved'] = jsonOf(unresolvedStamp)['unresolved'];
     for (final String text in [
       '',
       jsonEncode(unresolvedLeftOut),
@@ -173,6 +210,7 @@ void main() {
       jsonEncode(editsLeftOut),
       jsonEncode(badEdits),
       jsonEncode(hostedEdits),
+      jsonEncode(gitUnresolved),
       'not json',
       '[]',
       jsonEncode(rootless),
