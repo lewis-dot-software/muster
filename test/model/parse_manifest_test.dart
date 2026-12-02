@@ -381,6 +381,40 @@ codebases:
     });
   });
 
+  group('a refusal at a key YAML reads as a number, a bool or a null names '
+      'its path without the anchor or the tag it opens on:', () {
+    for (final (String what, String key, String read) in [
+      ('an anchor', '&k 12', '12'),
+      ('a tag', '!!int 12', '12'),
+      ('an anchor then a tag', '&k !!int 12', '12'),
+      ('a tag then an anchor', '!!int &k 12', '12'),
+      ('a bool', '&k !!bool True', 'True'),
+      ('a null', '&k !!null ~', '~'),
+    ]) {
+      group('$what:', () {
+        test('an unknown key at the top', () {
+          expect(parseManifest('codebases: {}\n$key: x'), unknownKey([read]));
+        });
+
+        test('an unknown key in a codebase', () {
+          expect(
+            parseManifest(
+              'codebases:\n  app:\n    toolchain: dart\n    $key: x\n',
+            ),
+            unknownKey(['codebases', 'app', read]),
+          );
+        });
+
+        test("a codebase's name", () {
+          expect(
+            parseManifest('codebases:\n  $key: {}\n'),
+            badValue(['codebases', read], .codebaseName),
+          );
+        });
+      });
+    }
+  });
+
   group('a key a manifest must hold, left out, refuses:', () {
     test('`codebases`', () {
       expect(parseManifest('{}'), missingKey(['codebases']));
