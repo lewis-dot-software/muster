@@ -1,3 +1,94 @@
+files:
+  example/test/codebases_test.dart:
+    reads:
+      - example/muster.yaml
+      - example/muster_locks/
+    network: true
+  lib/src/store/hold.dart:
+    escapes: [ffi]
+  lib/src/store/libc.dart:
+    escapes: [ffi]
+  lib/src/store/runner.dart:
+    tools:
+      dart: [dart, --version]
+      flutter: [flutter, --version, --machine]
+      git: [git, --version]
+    escapes: [process]
+  test/cli/muster_command_test.dart:
+    reads:
+      - bin/muster.dart
+    escapes: [process]
+  test/docs/api_docs_test.dart:
+    reads:
+      - README.md
+      - lib/
+    tools:
+      dart: [dart, --version]
+    escapes: [process]
+  test/docs/topic_docs_test.dart:
+    reads:
+      - docs/command-line.md
+      - docs/environment.md
+      - docs/locks.md
+      - docs/manifest.md
+      - docs/outcomes.md
+      - docs/quickstart.md
+      - docs/refusals.md
+      - docs/scratches.md
+  test/load/consumer_test.dart:
+    reads:
+      - lib/muster.dart
+    tools:
+      dart: [dart, --version]
+    escapes: [process]
+  test/records_test.dart:
+    reads:
+      - lib/
+      - test/
+  test/store/claims_test.dart:
+    tools:
+      cat: [uname, -sr]
+    escapes: [process]
+  test/store/pub_dev_test.dart:
+    network: true
+  test/support/chmod.dart:
+    tools:
+      chmod: [uname, -sr]
+    escapes: [process]
+  test/support/contender.dart:
+    reads:
+      - test/support/contender_main.dart
+    escapes: [isolate, process]
+  test/support/failing_libc.dart:
+    escapes: [ffi]
+  test/support/kernel_cache_test.dart:
+    escapes: [isolate]
+  test/support/loads.dart:
+    escapes: [isolate]
+  test/support/pack_stall.dart:
+    tools:
+      mkfifo: [uname, -sr]
+    escapes: [process]
+  test/support/probe_gone.dart:
+    reads:
+      - test/support/gone_probe.dart
+    escapes: [process]
+  test/support/prompt_fakes_test.dart:
+    tools:
+      git: [git, --version]
+      sh: [uname, -sr]
+    escapes: [process]
+  test/support/ssh_server.dart:
+    tools:
+      id: [uname, -sr]
+      ssh: [ssh, -V]
+      ssh-keygen: [ssh, -V]
+    escapes: [process]
+  test/support/support_program.dart:
+    reads:
+      - test/support/contender_main.dart
+      - test/support/gone_probe.dart
+    escapes: [process]
 packages:
   analyzer:
     escapes: [isolate]
