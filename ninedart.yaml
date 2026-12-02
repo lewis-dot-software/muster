@@ -1,0 +1,7 @@
+packages:
+  analyzer:
+    escapes: [isolate]
+  ffi:
+    escapes: [ffi]
+  watcher:
+    escapes: [isolate]
