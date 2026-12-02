@@ -228,7 +228,7 @@ void main() {
         await onMain(packageFiles('app', locked: false)),
       );
       final KeptLockPath kept = keptLockOf(locks, Git(codebase), .root);
-      final String text = '# kept\n$lockText';
+      const String text = '# kept\n$lockText';
       await writeFile(kept.path, text);
       await checkouts.checkout(Git(codebase), locks);
       expect(await File(inCheckout('pubspec.lock')).readAsString(), text);
@@ -248,7 +248,7 @@ void main() {
         }),
       );
       final KeptLockPath kept = keptLockOf(locks, Git(codebase), .example);
-      final String text = '# kept\n$lockText';
+      const String text = '# kept\n$lockText';
       await writeFile(kept.path, text);
       await checkouts.checkout(Git(codebase), locks);
       expect(

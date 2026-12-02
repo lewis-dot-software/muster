@@ -20,3 +20,5 @@ linter:
     - avoid_catches_without_on_clauses
     - avoid_catching_errors
     - prefer_const_constructors
+    - prefer_const_declarations
+    - prefer_const_literals_to_create_immutables
