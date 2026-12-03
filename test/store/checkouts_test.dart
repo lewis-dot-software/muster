@@ -739,6 +739,31 @@ void main() {
     expect(await File(inCheckout('build/.last_build_id')).exists(), isTrue);
   });
 
+  test('a Flutter lock resolve runs in its package, so its build lands there '
+      'and the working directory is left as found', () async {
+    // As the checkout's resolve above, on a pin holding no lock, so the
+    // package's lock is written from a resolve afresh.
+    final Commit pin = await onMain({
+      ...packageFiles('app', locked: false),
+      'pubspec.yaml': '${pubspecOf('app')}flutter:\n  generate: true\n',
+    });
+    final List<KeptLockPath> written = await checkouts.lock(
+      Git(codebaseOf(origin, pin, toolchain: .flutter)),
+      locks,
+    );
+    expect(written, hasLength(1));
+    expect(
+      runner.given,
+      contains(
+        allOf(
+          startsWith('flutter pub get '),
+          isNot(contains('--enforce-lockfile')),
+        ),
+      ),
+    );
+    expect(await File(inCheckout('build/.last_build_id')).exists(), isTrue);
+  });
+
   group('a checkout whose resolve edits a tracked file', () {
     late GitCodebase codebase;
 
