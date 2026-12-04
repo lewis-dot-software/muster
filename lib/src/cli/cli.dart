@@ -11,8 +11,8 @@ import '../model/lock_removal.dart';
 import 'exit_code.dart';
 import 'as_fetch_failure.dart';
 import 'cell.dart';
-import 'failure_cells.dart';
-import 'failure_note.dart';
+import '../model/failure_cells.dart';
+import '../model/failure_note.dart';
 import 'fetched_detail.dart';
 import 'verb.dart';
 

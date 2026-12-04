@@ -11,11 +11,24 @@ import 'shell_quoted.dart';
 class SshServer {
   SshServer._(this._directory, this._sshd, this._user);
 
+  /// Why a test of the server skips, where no `sshd` stands in `/usr/sbin`
+  /// or on the test process's `PATH`, or null where one stands.
+  static String? get skipped => _sshdPath() == null
+      ? 'needs an sshd, in /usr/sbin or on PATH, and none stands'
+      : null;
+
   /// The server made in `ssh` under [parent], its keys made by ssh-keygen.
   ///
-  /// Throws a [StateError] where no `sshd` stands in `/usr/sbin` or on the
-  /// test process's `PATH`, since the server needs one.
+  /// Throws a [StateError] where no `sshd` stands, which [skipped] names,
+  /// and where the one that stands refuses to start, carrying what it wrote,
+  /// as root's does where its privilege separation directory is missing.
   static Future<SshServer> make(Directory parent) async {
+    final String sshd =
+        _sshdPath() ??
+        (throw StateError(
+          'the ssh tests need an sshd, in /usr/sbin or on '
+          'PATH',
+        ));
     final Directory directory = await .new(p.join(parent.path, 'ssh')).create();
     String at(String name) => p.join(directory.path, name);
     for (final (String name, String passphrase) in [
@@ -53,7 +66,17 @@ class SshServer {
       // whose password is locked, unless PAM takes the account's check.
       'UsePAM yes\n',
     );
-    return ._(directory, _sshdPath(), (await _ran('id', ['-un'])).trim());
+    final ProcessResult tested = await Process.run(sshd, [
+      '-t',
+      '-f',
+      at('sshd_config'),
+    ]);
+    if (tested.exitCode != 0) {
+      throw StateError(
+        'the sshd at $sshd refuses to start: ${'${tested.stderr}'.trim()}',
+      );
+    }
+    return ._(directory, sshd, (await _ran('id', ['-un'])).trim());
   }
 
   final Directory _directory;
@@ -77,7 +100,7 @@ class SshServer {
       '-F',
       '/dev/null',
       '-o',
-      shellQuoted('ProxyCommand=$_sshd -i -f ${at('sshd_config')}'),
+      shellQuoted('ProxyCommand=$_sshd -i -e -f ${at('sshd_config')}'),
       '-o',
       shellQuoted(
         'UserKnownHostsFile=${at(knownHost ? 'known_hosts' : 'unknown_hosts')}',
@@ -100,8 +123,9 @@ class SshServer {
 /// but the proxy command reaches it.
 const String _host = 'muster.invalid';
 
-/// The absolute path of an `sshd`, which it needs to start.
-String _sshdPath() {
+/// The absolute path of an `sshd`, which it needs to start, or null where
+/// none stands in `/usr/sbin` or on the test process's `PATH`.
+String? _sshdPath() {
   for (final String directory in [
     '/usr/sbin',
     ...?Platform.environment['PATH']?.split(':'),
@@ -111,7 +135,7 @@ String _sshdPath() {
       return p.absolute(sshd);
     }
   }
-  throw StateError('the ssh tests need an sshd, in /usr/sbin or on PATH');
+  return null;
 }
 
 /// What [executable] wrote, run with [arguments] to an exit of 0.

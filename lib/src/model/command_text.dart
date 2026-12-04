@@ -1,4 +1,4 @@
-import '../model/command.dart';
+import 'command.dart';
 
 /// [command] as its executable and each argument after it, joined by
 /// spaces, unquoted.

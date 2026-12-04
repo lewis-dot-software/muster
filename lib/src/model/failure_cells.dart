@@ -1,5 +1,5 @@
-import '../model/command.dart';
-import '../model/fetch_outcome.dart';
+import 'command.dart';
+import 'fetch_outcome.dart';
 import 'command_text.dart';
 import 'outcome_cells.dart';
 

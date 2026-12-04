@@ -22,6 +22,7 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
 import '../support/faults.dart';
+import '../support/flutter_skipped.dart';
 import '../support/git.dart';
 import '../support/loads.dart';
 import '../support/origin.dart';
@@ -721,7 +722,7 @@ void main() {
       contains(startsWith('flutter pub get --enforce-lockfile')),
     );
     expect(await File(checkout.package.packageConfig.path).exists(), isTrue);
-  });
+  }, skip: flutterSkipped);
 
   test('a Flutter resolve runs in its package, so its build lands there and '
       'the working directory is left as found', () async {
@@ -737,7 +738,7 @@ void main() {
       locks,
     );
     expect(await File(inCheckout('build/.last_build_id')).exists(), isTrue);
-  });
+  }, skip: flutterSkipped);
 
   test('a Flutter lock resolve runs in its package, so its build lands there '
       'and the working directory is left as found', () async {
@@ -762,7 +763,7 @@ void main() {
       ),
     );
     expect(await File(inCheckout('build/.last_build_id')).exists(), isTrue);
-  });
+  }, skip: flutterSkipped);
 
   group('a checkout whose resolve edits a tracked file', () {
     late GitCodebase codebase;

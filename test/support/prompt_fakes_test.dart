@@ -108,5 +108,5 @@ void main() {
       );
       expect(await askpass.asked, isFalse);
     });
-  });
+  }, skip: SshServer.skipped);
 }

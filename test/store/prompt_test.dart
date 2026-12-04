@@ -96,7 +96,7 @@ void main() {
       );
       await failsUnasked(url, answering(), 'Permission denied (publickey)');
     });
-  });
+  }, skip: SshServer.skipped);
 
   group('a clone of an HTTP URL whose credentials are wanted fails, never '
       'asking for them', () {

@@ -27,10 +27,16 @@ String gitConfigIn(Directory temp) => p.join(temp.path, 'gitconfig');
 
 /// The environment a test's git runs under, in [temp]: the test process's
 /// own, with no system's configuration read and the user's read from
-/// [gitConfigIn], made empty, and an author and committer named, so a
-/// fixture's commits stand alike on every machine.
+/// [gitConfigIn], made to trust every repo's owner and to hold nothing more,
+/// and an author and committer named, so a fixture's commits stand alike on
+/// every machine.
+///
+/// Trusting every owner keeps a toolchain's own git working as any user, an
+/// SDK another user installed among it, which a system's configuration
+/// trusts where it is read and none is here.
 Map<String, String> hermetic(Directory temp) {
-  final File config = .new(gitConfigIn(temp))..createSync();
+  final File config = .new(gitConfigIn(temp))
+    ..writeAsStringSync('[safe]\n\tdirectory = *\n');
   return {
     ...Platform.environment,
     'GIT_CONFIG_GLOBAL': config.path,

@@ -20,6 +20,7 @@ import 'package:muster/src/store/checkouts.dart';
 import 'package:test/test.dart';
 
 import '../support/faults.dart';
+import '../support/flutter_skipped.dart';
 import '../support/git.dart';
 import '../support/hosted.dart';
 import '../support/loads.dart';
@@ -84,7 +85,7 @@ void main() {
       everyElement(startsWith('flutter pub get ')),
     );
     expect(runner.given, contains(startsWith('dart pub unpack a@1.0.0 ')));
-  });
+  }, skip: flutterSkipped);
 
   test('a lock writes the kept lock of each package lacking one, in order, '
       'and a lock after it on the checkout made on them writes nothing and '

@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:yaml/yaml.dart';
 
+import '../support/flutter_skipped.dart';
 import '../support/git.dart';
 import '../support/host.dart';
 import '../support/hosted.dart';
@@ -87,5 +88,5 @@ void main() {
     expect(await configuredIn(checkout.package), containsAll(['path', 'test']));
     expect(await _hostsIn(checkout.package), {'https://pub.dev'});
     expect(await _flutterVersionIn(checkout.package), checkout.sdk);
-  });
+  }, skip: flutterSkipped);
 }

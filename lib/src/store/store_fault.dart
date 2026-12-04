@@ -1,3 +1,5 @@
+import '../model/failure_cells.dart';
+import '../model/failure_note.dart';
 import '../model/fetch_outcome.dart';
 
 /// An expected failure of the store's, thrown inside muster and carried out
@@ -28,4 +30,14 @@ final class StoreFault implements Exception {
     Unstartable() ||
     PinMissing() => throw StateError('$failure is no file act\'s'),
   };
+
+  /// [failure] named by its kind, then what a person acts on: its note,
+  /// a command's exit code and output among it, where it has one, and its
+  /// detail where not, as the CLI gives them, so a fault no caller caught
+  /// says why.
+  @override
+  String toString() {
+    final (String kind, String detail) = failureCells(failure);
+    return 'StoreFault: $kind: ${failureNote(failure) ?? detail}';
+  }
 }

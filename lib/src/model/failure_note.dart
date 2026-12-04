@@ -1,5 +1,5 @@
-import '../model/command.dart';
-import '../model/fetch_outcome.dart';
+import 'command.dart';
+import 'fetch_outcome.dart';
 import 'command_text.dart';
 
 /// What a failure's row leaves out, for a person to act on, or null where
