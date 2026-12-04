@@ -1,3 +1,2 @@
-# No test's own clock bounds it, so a slow network never fails a run
-# that would pass, and a hang falls to the check's bound.
-timeout: none
+# Each test is bounded well clear of a slow network, so a hang fails named.
+timeout: 2m

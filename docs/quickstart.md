@@ -86,10 +86,10 @@ void main() {
 
 `Muster.load` reads `muster.yaml`, brings each codebase to its pin in a checkout under `.dart_tool/muster/`, resolves it, and gives each its outcome. Every failure is a case of the sealed `FetchOutcome`, so the switch names each one and the test fails on all but `Fetched`, which carries the package to hand the tool under test.
 
-A first load clones and resolves over the network, which can outlast `package:test`'s 30-second default, so `dart_test.yaml` beside the pubspec lifts it:
+A first load clones and resolves over the network, which can outlast `package:test`'s 30-second default, so `dart_test.yaml` beside the pubspec lifts it clear of a slow network:
 
 ```yaml
-timeout: none
+timeout: 2m
 ```
 
 ## Run it
