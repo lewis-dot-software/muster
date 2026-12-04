@@ -25,11 +25,18 @@ import 'store_fault.dart';
 /// another repo. So git acts on the repo muster names alone, and so does
 /// each git a toolchain runs.
 ///
-/// Each executable starts by its own name, found on `PATH` with no shell,
-/// but `flutter` on Windows, which starts as `flutter.bat`. Windows finds a
+/// Each executable is found under its own name on `PATH` with no shell,
+/// but `flutter` on Windows, which is found as `flutter.bat`. Windows finds a
 /// name with no extension on `PATH` only as a `.exe`, and the Flutter SDK's
 /// `flutter` there is a batch script, which Windows runs in `cmd`, so its
 /// arguments, a path among them, are read by `cmd`'s rules.
+///
+/// Windows finds the name itself. On every other system the `PATH` is the
+/// environment's own, read as a shell reads it, and the executable starts
+/// by its path there: the first file some user may execute under that name
+/// in a directory `PATH` lists, an empty entry and a relative one read from
+/// the directory the process starts in, and none starts where the
+/// environment holds no `PATH`.
 class Runner {
   /// The runner that starts each process with [environment], less and over
   /// the variables the class names, on [_os].
@@ -60,10 +67,12 @@ class Runner {
     String? workingDirectory,
     Encoding stdoutEncoding = _output,
   }) async {
+    final String? started = await _found(command.executable, workingDirectory);
+    if (started == null) throw StoreFault(Unstartable(command.executable));
     final ProcessResult result;
     try {
       result = await Process.run(
-        _started(command.executable),
+        started,
         command.arguments,
         workingDirectory: workingDirectory,
         environment: _environment,
@@ -87,6 +96,37 @@ class Runner {
     return ran;
   }
 
+  /// What [executable] starts by in [workingDirectory], the process's own
+  /// where it is null, or null where the environment's `PATH` holds none:
+  /// its name on Windows, which finds it, and its path anywhere else.
+  Future<String?> _found(
+    Executable executable,
+    String? workingDirectory,
+  ) async {
+    final String name = _started(executable);
+    switch (_os) {
+      case .windows:
+        return name;
+      case .posix:
+        // Dart finds a bare name on its own process's `PATH` on macOS, and
+        // on the started process's on Linux.
+        final String? path = _environment['PATH'];
+        if (path == null) return null;
+        // A path holding a `/` is never looked up on `PATH`, so an entry
+        // that names no directory still reads from the one the process
+        // starts in.
+        final String from = workingDirectory ?? '.';
+        for (final String entry in path.split(_os.pathListSeparator)) {
+          final String candidate = _os.paths.join(from, entry, name);
+          final FileStat stat = await .stat(candidate);
+          if (stat.type == .file && stat.mode & _anyExecute != 0) {
+            return candidate;
+          }
+        }
+        return null;
+    }
+  }
+
   /// The name [executable] starts by on [_os].
   String _started(Executable executable) => switch (executable) {
     .git || .dart => executable.name,
@@ -96,6 +136,10 @@ class Runner {
     },
   };
 }
+
+/// The bits of a file's mode that let its owner, its group or anyone else
+/// execute it.
+const int _anyExecute = 0x49;
 
 /// The variables that keep every askpass program from running, set over the
 /// environment's own.

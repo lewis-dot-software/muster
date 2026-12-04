@@ -61,6 +61,10 @@ files:
     escapes: [isolate, process]
   test/support/failing_libc.dart:
     escapes: [ffi]
+  test/support/flutter_started.dart:
+    reads:
+      - test/support/flutter_starter_main.dart
+    escapes: [process]
   test/support/kernel_cache_test.dart:
     escapes: [isolate]
   test/support/loads.dart:

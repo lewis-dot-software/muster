@@ -11,6 +11,7 @@ import 'package:test/test.dart';
 
 import '../support/chmod.dart';
 import '../support/faults.dart';
+import '../support/flutter_started.dart';
 import '../support/host.dart';
 
 /// A git command that prints, through the shell, three variables of its
@@ -332,10 +333,7 @@ void main() {
       await chmod('+x', script);
     }
     for (final Os os in Os.values) {
-      final Ran ran = await Runner({
-        'PATH': bin.path,
-      }, os).run((executable: .flutter, arguments: const []));
-      expect(ran.stdout.trim(), os.name);
+      expect((await flutterStarted(os, bin.path)).trim(), os.name);
     }
   });
 
@@ -357,6 +355,61 @@ void main() {
             (Unstartable f) => f.executable,
             'executable',
             Executable.flutter,
+          ),
+        ),
+      ),
+    );
+  });
+
+  test('a file no one may execute and a directory, each under the '
+      'executable\'s name, are passed over for the next on PATH', () async {
+    final Directory temp = await .systemTemp.createTemp('muster-');
+    addTearDown(() => temp.delete(recursive: true));
+    await File('${temp.path}/plain/flutter').create(recursive: true);
+    await Directory('${temp.path}/held/flutter').create(recursive: true);
+    final File script = await .new(
+      '${temp.path}/bin/flutter',
+    ).create(recursive: true);
+    await script.writeAsString('#!/bin/sh\necho found\n');
+    await chmod('+x', script);
+    final Ran ran = await Runner({
+      'PATH': '${temp.path}/plain:${temp.path}/held:${temp.path}/bin',
+    }, .posix).run((executable: .flutter, arguments: const []));
+    expect(ran.stdout.trim(), 'found');
+  });
+
+  test('an empty entry of PATH and a relative one are read from the '
+      'directory the process starts in', () async {
+    final Directory temp = await .systemTemp.createTemp('muster-');
+    addTearDown(() => temp.delete(recursive: true));
+    for (final String at in ['here', 'there/bin']) {
+      final File script = await .new(
+        '${temp.path}/$at/flutter',
+      ).create(recursive: true);
+      await script.writeAsString('#!/bin/sh\necho $at\n');
+      await chmod('+x', script);
+    }
+    for (final (String path, String workingDirectory, String says) in [
+      ('/muster-no-such-directory:', '${temp.path}/here', 'here'),
+      ('bin', '${temp.path}/there', 'there/bin'),
+    ]) {
+      final Ran ran = await Runner({'PATH': path}, .posix).run((
+        executable: .flutter,
+        arguments: const [],
+      ), workingDirectory: workingDirectory);
+      expect(ran.stdout.trim(), says);
+    }
+  });
+
+  test('no executable starts where the environment holds no PATH', () async {
+    await expectLater(
+      Runner(const {}, .posix).run(_probe),
+      throwsA(
+        storeFault(
+          isA<Unstartable>().having(
+            (Unstartable f) => f.executable,
+            'executable',
+            Executable.git,
           ),
         ),
       ),

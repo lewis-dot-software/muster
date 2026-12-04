@@ -13,7 +13,10 @@ enum SupportProgram {
   contender('contender_main.dart'),
 
   /// The gone probe, `gone_probe.dart`.
-  gone('gone_probe.dart');
+  gone('gone_probe.dart'),
+
+  /// The flutter starter, `flutter_starter_main.dart`.
+  starter('flutter_starter_main.dart');
 
   const SupportProgram(this.main);
 
