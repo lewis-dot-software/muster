@@ -91,6 +91,7 @@ files:
   test/support/support_program.dart:
     reads:
       - test/support/contender_main.dart
+      - test/support/flutter_starter_main.dart
       - test/support/gone_probe.dart
     escapes: [process]
 packages:
