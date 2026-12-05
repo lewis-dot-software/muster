@@ -32,6 +32,6 @@ Deleting `.dart_tool/muster/` or the cache is always safe while no load runs, an
 
 ## Platforms
 
-The suite passes on macOS and on Linux, and `.gitea/workflows/check.yml` runs it on Linux on every push, as root and as another user, on Dart stable with Flutter beside it. Windows is untested.
+The suite passes on macOS and on Linux, and `.gitea/workflows/check.yml` runs it on Linux on every push, as a user other than root, on Dart stable with Flutter beside it. Windows is untested.
 
 It needs a clone, the Dart SDK, `git`, which muster runs for every git codebase, and the network, which its quickstart and pub.dev tests reach. A test that needs `flutter` or an `sshd` skips where the tool is absent, naming it.

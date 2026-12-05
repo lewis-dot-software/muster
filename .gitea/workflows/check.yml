@@ -14,12 +14,8 @@ jobs:
   check:
     runs-on: ubuntu-latest
     # Flutter's image, since a test of a Flutter codebase starts `flutter`, with the standalone Dart of stable laid over it for muster's own toolchain.
-    container: ghcr.io/windaleisle/flutter:3.47.9
-    strategy:
-      fail-fast: false
-      matrix:
-        # Root, as a job runs, and `ubuntu`, the image's own user, given the whole Flutter SDK as a user who installed it holds it.
-        user: [root, ubuntu]
+    # Its digest beside its tag, since the image republishes a tag in place and the runner keeps the copy it pulled first.
+    container: ghcr.io/windaleisle/flutter:3.47.9@sha256:0724165517a0ff541601c1cabb3e69282c79e6c7b9b9e9f7ac4f3b2f6604ca3f
     steps:
       - uses: actions/ci/checkout@v0.1.1
         with:
@@ -30,29 +26,19 @@ jobs:
         with:
           version: 3.14.2
 
-      # The SSH tests start an sshd, which as root needs its privilege separation directory, made where a service would make it.
+      # The SSH tests start an sshd of their own.
       - name: sshd
         shell: bash
         run: |
           apt-get update -q
           apt-get install -yq --no-install-recommends openssh-server
-          mkdir -p /run/sshd
 
-      - if: matrix.user == 'root'
-        uses: actions/ci/check@v0.1.1
-
-      - name: Test as ${{ matrix.user }}
-        if: matrix.user != 'root'
+      # As `ubuntu`, the image's own user, who owns its Flutter SDK as one who installed it does, since root passes the tests a mode denies a user.
+      - name: Check as ubuntu
         shell: bash
-        env:
-          AS: ${{ matrix.user }}
         run: |
-          # The image runs its precache as root, so some of its Flutter is root's, and its tool's packages are in root's pub cache, which no other user reads.
-          # So the user takes the SDK and resolves Flutter's tool into a pub cache of its own once, as one who installed Flutter has, before a test points pub at a server of its own.
-          chown -R "$AS" "$GITHUB_WORKSPACE" "$FLUTTER_ROOT"
-          home=$(getent passwd "$AS" | cut -d: -f6)
-          warm=$(mktemp -d)
-          printf 'name: warm\nenvironment:\n  sdk: ^3.0.0\n' > "$warm/pubspec.yaml"
-          chown -R "$AS" "$warm"
-          runuser -u "$AS" -- env -i PATH="$PATH" HOME="$home" LANG="$LANG" BOT="$BOT" FLUTTER_ROOT="$FLUTTER_ROOT" \
-            bash -c "flutter pub get --directory=$warm && dart --version && dart pub get && dart test"
+          # The checkout is root's, so the user takes it, and runs on the image's Flutter as pulled.
+          chown -R ubuntu "$GITHUB_WORKSPACE"
+          home=$(getent passwd ubuntu | cut -d: -f6)
+          runuser -u ubuntu -- env -i PATH="$PATH" HOME="$home" LANG="$LANG" BOT="$BOT" FLUTTER_ROOT="$FLUTTER_ROOT" \
+            bash -c "dart --version && dart pub get && dart format --output=none --set-exit-if-changed . && dart analyze --fatal-infos && dart test"
