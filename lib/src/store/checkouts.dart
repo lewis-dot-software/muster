@@ -95,8 +95,9 @@ class Checkouts {
   /// hosted codebase's takes no claim but its checkout's, and starts no git.
   ///
   /// A checkout that stands is handed out with nothing run but the survey: a
-  /// git checkout's status, and the toolchain's version where [_sdks] has not
-  /// read it yet. Any other is made again at the pin. A git checkout has every
+  /// git checkout's status, its diff against `HEAD` where the status shows a
+  /// change, and the toolchain's version where [_sdks] has not read it yet.
+  /// Any other is made again at the pin. A git checkout has every
   /// tracked file's edit reverted and every file the pin lacks removed, by a
   /// checkout and a clean of the worktree where it is one of the clone's, or is
   /// added afresh where it is not. A hosted one is removed and its package
