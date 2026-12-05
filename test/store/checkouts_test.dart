@@ -724,32 +724,39 @@ void main() {
     expect(await File(checkout.package.packageConfig.path).exists(), isTrue);
   }, skip: flutterSkipped);
 
-  test('a Flutter resolve runs in its package, so its build lands there and '
-      'the working directory is left as found', () async {
+  test('a Flutter resolve runs in its package, nested below the checkout\'s '
+      'top, so its build lands there and nowhere else', () async {
     // Flutter's tool writes `build/.last_build_id` in the one directory it
     // runs in wherever a package generates its localisations, so one in the
-    // checkout is one the working directory did not take.
+    // package is one its resolve ran in, and one at the top is one it ran
+    // in the top.
     final Commit pin = await onMain({
-      ...packageFiles('app'),
-      'pubspec.yaml': '${pubspecOf('app')}flutter:\n  generate: true\n',
+      ...packageFiles('inner', at: 'pkgs/inner'),
+      'pkgs/inner/pubspec.yaml':
+          '${pubspecOf('inner')}flutter:\n  generate: true\n',
     });
     await checkouts.checkout(
-      Git(codebaseOf(origin, pin, toolchain: .flutter)),
+      Git(codebaseOf(origin, pin, root: 'pkgs/inner', toolchain: .flutter)),
       locks,
     );
-    expect(await File(inCheckout('build/.last_build_id')).exists(), isTrue);
+    expect(
+      await File(inCheckout('pkgs/inner/build/.last_build_id')).exists(),
+      isTrue,
+    );
+    expect(await Directory(inCheckout('build')).exists(), isFalse);
   }, skip: flutterSkipped);
 
-  test('a Flutter lock resolve runs in its package, so its build lands there '
-      'and the working directory is left as found', () async {
+  test('a Flutter lock resolve runs in its package, nested below the '
+      'checkout\'s top, so its build lands there and nowhere else', () async {
     // As the checkout's resolve above, on a pin holding no lock, so the
     // package's lock is written from a resolve afresh.
     final Commit pin = await onMain({
-      ...packageFiles('app', locked: false),
-      'pubspec.yaml': '${pubspecOf('app')}flutter:\n  generate: true\n',
+      ...packageFiles('inner', at: 'pkgs/inner', locked: false),
+      'pkgs/inner/pubspec.yaml':
+          '${pubspecOf('inner')}flutter:\n  generate: true\n',
     });
     final List<KeptLockPath> written = await checkouts.lock(
-      Git(codebaseOf(origin, pin, toolchain: .flutter)),
+      Git(codebaseOf(origin, pin, root: 'pkgs/inner', toolchain: .flutter)),
       locks,
     );
     expect(written, hasLength(1));
@@ -762,7 +769,11 @@ void main() {
         ),
       ),
     );
-    expect(await File(inCheckout('build/.last_build_id')).exists(), isTrue);
+    expect(
+      await File(inCheckout('pkgs/inner/build/.last_build_id')).exists(),
+      isTrue,
+    );
+    expect(await Directory(inCheckout('build')).exists(), isFalse);
   }, skip: flutterSkipped);
 
   group('a checkout whose resolve edits a tracked file', () {
