@@ -64,7 +64,10 @@ A load of git codebases right after another load:
   - Examples.
   - And SDK versions.
 - Writes no file.
-- Runs nothing but its SDK version reads and its git statuses.
+- Runs nothing but:
+  - Its SDK version reads.
+  - Its git statuses.
+  - And a git diff against `HEAD` in each checkout whose status shows a change.
 
 Test: [test/load/load_properties_test.dart](../test/load/load_properties_test.dart)
 

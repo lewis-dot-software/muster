@@ -182,9 +182,16 @@ enum _Refusal {
 typedef _Versioned = ({_Kind kind, Toolchain toolchain, bool reached});
 
 /// A codebase of a load run twice, drawn: whether its package is [nested]
-/// below the repo's top, holds an [example], has its locks [committed], and
-/// is [listed] in a manifest `MUSTER_MANIFESTS` names, not the root's.
-typedef _Repeated = ({bool nested, bool example, bool committed, bool listed});
+/// below the repo's top, holds an [example], has its locks [committed], is
+/// [listed] in a manifest `MUSTER_MANIFESTS` names, not the root's, and
+/// [tracks] the package config its package's resolve rewrites.
+typedef _Repeated = ({
+  bool nested,
+  bool example,
+  bool committed,
+  bool listed,
+  bool tracks,
+});
 
 /// A package a load resolved, where its directory stands, and the names its
 /// package config lists.
@@ -864,7 +871,8 @@ void main() {
   property(
     'LOA-3: A load of git codebases right after another load: hands out the '
     'same: packages, examples, and SDK versions, writes no file, runs nothing '
-    'but its SDK version reads and its git statuses.',
+    'but: its SDK version reads, its git statuses, and a git diff against '
+    '`HEAD` in each checkout whose status shows a change.',
     (Draw draw) => inTemp((Directory temp) async {
       final List<_Repeated> draws = draw(
         .list(
@@ -874,6 +882,7 @@ void main() {
               example: draw(.boolean()),
               committed: draw(.boolean()),
               listed: draw(.boolean()),
+              tracks: draw(.boolean()),
             ),
           ),
           minLength: 1,
@@ -883,6 +892,7 @@ void main() {
       final _Bench bench = await .make(temp);
       final List<GitCodebase> atRootManifest = [];
       final List<GitCodebase> inListed = [];
+      final Set<String> edited = {};
       final String listed = p.join(temp.path, 'listed.yaml');
       for (final (int i, drawn) in draws.take(3).indexed) {
         final String at = drawn.nested ? 'pkg' : '.';
@@ -894,8 +904,13 @@ void main() {
               at: '$at/example',
               locked: drawn.committed,
             ),
+          if (drawn.tracks)
+            p.posix.normalize('$at/.dart_tool/package_config.json'): '{}\n',
         }, root: at);
         (drawn.listed ? inListed : atRootManifest).add(codebase);
+        if (drawn.tracks) {
+          edited.add(bench.checkoutOf(codebase));
+        }
         if (!drawn.committed) {
           for (final Package package in [.root, if (drawn.example) .example]) {
             final KeptLockPath kept = keptLockOf(
@@ -934,8 +949,18 @@ void main() {
       expect(await treeUnder(temp.path), tree);
       expect(
         bench.runner.given,
-        everyElement(anyOf(endsWith(' --version'), contains(' status '))),
+        everyElement(
+          anyOf(
+            endsWith(' --version'),
+            contains(' status '),
+            contains(' diff '),
+          ),
+        ),
       );
+      expect({
+        for (final Command command in bench.runner.commands)
+          if (command.arguments.contains('diff')) command.arguments[1],
+      }, edited);
     }),
     settings: .new(runs: 10, shrinkSteps: gitShrinks),
   );
