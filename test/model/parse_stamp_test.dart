@@ -29,6 +29,23 @@ void main() {
     packageConfig: hash,
   ), .parse('3.13.7')!);
 
+  final Stamp keptGit = stampOf(
+    StampedGit(
+      codebase(
+        'app',
+        'https://example.com/app.git',
+        'a' * 40,
+        '.',
+        .flutter,
+        lock: .kept,
+      ),
+      edits: hash,
+      example: null,
+    ),
+    (source: .kept, lock: hash, packageConfig: hash),
+    .parse('3.50.2')!,
+  );
+
   final Stamp hostedStamp = stampOf(
     StampedHosted(
       hosted('dio', 'dio', '5.9.0', .asDependency, .flutter),
@@ -47,7 +64,7 @@ void main() {
       jsonDecode(renderStamp(stamp)) as Map<String, Object?>;
 
   test('a stamp of either kind as written is read back', () {
-    for (final Stamp stamp in [git, hostedStamp]) {
+    for (final Stamp stamp in [git, keptGit, hostedStamp]) {
       expect(parseStamp(jsonEncode(jsonOf(stamp))), sameStamp(stamp));
     }
   });
@@ -71,13 +88,14 @@ void main() {
     }
   });
 
-  test('a git stamp names its URL, commit and root, and no unresolved '
+  test('a git stamp names its URL, commit, root and lock, and no unresolved '
       'example', () {
     expect(jsonOf(git), {
       'name': 'app',
       'git': 'https://example.com/app.git',
       'commit': 'a' * 40,
       'root': '.',
+      'lock': 'commit',
       'toolchain': 'dart',
       'sdk': '3.13.7',
       'packages': {
@@ -90,14 +108,17 @@ void main() {
       'unresolved': null,
       'edits': null,
     });
+    expect(jsonOf(keptGit)['lock'], 'kept');
   });
 
-  test('a hosted stamp names its package, version and resolution', () {
+  test('a hosted stamp names its package, version and resolution, and no '
+      'lock', () {
     expect(jsonOf(hostedStamp), {
       'name': 'dio',
       'hosted': 'dio',
       'version': '5.9.0',
       'resolution': 'as-dependency',
+      'lock': null,
       'toolchain': 'flutter',
       'sdk': '3.38.1',
       'packages': {
@@ -197,6 +218,11 @@ void main() {
       ..['unresolved'] = {'dependency': 'freezed_annotation'};
     final Map<String, Object?> unresolvedText = jsonOf(unresolvedStamp)
       ..['unresolved'] = 'freezed_annotation';
+    final Map<String, Object?> lockLeftOut = jsonOf(git)..remove('lock');
+    final Map<String, Object?> badLock = jsonOf(git)..['lock'] = 'committed';
+    final Map<String, Object?> nullLock = jsonOf(git)..['lock'] = null;
+    final Map<String, Object?> hostedLock = jsonOf(hostedStamp)
+      ..['lock'] = 'kept';
     final Map<String, Object?> editsLeftOut = jsonOf(git)..remove('edits');
     final Map<String, Object?> badEdits = jsonOf(git)..['edits'] = 'abc';
     final Map<String, Object?> hostedEdits = jsonOf(hostedStamp)
@@ -211,6 +237,10 @@ void main() {
       jsonEncode(unresolvedExtra),
       jsonEncode(unresolvedPathless),
       jsonEncode(unresolvedText),
+      jsonEncode(lockLeftOut),
+      jsonEncode(badLock),
+      jsonEncode(nullLock),
+      jsonEncode(hostedLock),
       jsonEncode(editsLeftOut),
       jsonEncode(badEdits),
       jsonEncode(hostedEdits),

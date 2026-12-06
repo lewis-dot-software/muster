@@ -2,6 +2,7 @@ import 'package:grit/grit.dart';
 import 'package:muster/src/model/breaks_line.dart';
 import 'package:muster/src/model/codebase.dart';
 import 'package:muster/src/model/codebase_name.dart';
+import 'package:muster/src/model/git_lock.dart';
 import 'package:muster/src/model/git_codebase.dart';
 import 'package:muster/src/model/hosted_codebase.dart';
 import 'package:muster/src/model/key_path.dart';
@@ -178,13 +179,15 @@ bool readsBare(String text) {
 }
 
 /// [codebase] as a manifest writes it, its root left out where it is the
-/// repo's top.
-Entry entryOf(GitCodebase codebase) => (
+/// repo's top, and its lock left out where it is `commit` and [lockOut] is
+/// set.
+Entry entryOf(GitCodebase codebase, {bool lockOut = true}) => (
   codebase.name.name,
   [
     ('git', codebase.url.url),
     ('commit', codebase.commit.hash),
     if (codebase.root != .top) ('root', codebase.root.path),
+    if (!lockOut || codebase.lock != .commit) ('lock', codebase.lock.word),
     ('toolchain', codebase.toolchain.name),
   ],
 );
@@ -212,18 +215,21 @@ Entry anyEntryOf(Codebase codebase) => switch (codebase) {
 KeyPath pathOf(List<String> keys) =>
     keys.fold(.top, (KeyPath path, String key) => path.child(key));
 
-/// A codebase of the parts given, each of which must parse.
+/// A codebase of the parts given, each of which must parse, its [lock] as
+/// given.
 GitCodebase codebase(
   String name,
   String url,
   String commit,
   String root,
-  Toolchain toolchain,
-) => (
+  Toolchain toolchain, {
+  GitLock lock = .commit,
+}) => (
   name: .parse(name)!,
   url: .parse(url)!,
   commit: .parse(commit)!,
   root: .parse(root)!,
+  lock: lock,
   toolchain: toolchain,
 );
 
@@ -435,6 +441,7 @@ Gen<GitCodebase> anyGitCodebase({
     draw(commits ?? anyFullHash),
     draw(roots ?? anyNormalRoot),
     draw(.element(Toolchain.values)),
+    lock: draw(.element(GitLock.values)),
   ),
 );
 

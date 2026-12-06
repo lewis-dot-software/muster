@@ -208,6 +208,7 @@ void main() {
           url: .parse(p.join(temp.path, 'no-such-repo'))!,
           commit: app.commit,
           root: app.root,
+          lock: app.lock,
           toolchain: app.toolchain,
         ),
         isA<CommandFailed>().having(

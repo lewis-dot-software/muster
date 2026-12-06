@@ -13,19 +13,30 @@ A package is a codebase's own, or the `example/` inside it where that holds a pu
 
 | Package | Resolves on |
 |---|---|
-| A git codebase's, where its commit holds a `pubspec.lock` beside its pubspec | That lock |
-| A git codebase's, where its commit holds none there | A kept lock |
+| A git codebase's, where its commit holds a `pubspec.lock` beside its pubspec and its `lock` is `commit` | That lock |
+| A git codebase's, where its commit holds none there or its `lock` is `kept` | A kept lock |
 | A hosted codebase's, its example's among them | A kept lock |
 
 A hosted example left unresolved takes no lock ([outcomes](outcomes.md)).
+
+A git codebase's `lock: kept` sets its commit's own locks aside, for an app whose authors have not regenerated its lock on the toolchain in hand, so `pub get --enforce-lockfile` fails at every commit of it:
+
+```yaml
+codebases:
+  wonderous:
+    git: https://github.com/gskinnerTeam/flutter-wonderous-app.git
+    commit: 30ccc36a276223ebbb85dbb290d6ff2facf001ed
+    lock: kept
+    toolchain: flutter
+```
 
 ## Kept locks
 
 A kept lock is a lock muster keeps beside a manifest, in `<stem>_locks/`, so `muster.yaml`'s are in `muster_locks/` and a further manifest's in a directory of its own. Its file is `<name>-<key>.lock`, and an example's adds `.example` before `.lock`. Commit the directory in its manifest's repo, since a machine without it resolves nothing that needs one.
 
-The key is a hash of every manifest value the resolve turns on: the source, the git URL as written or the hosted package's name, then the pin, `root` for a git codebase, `resolution` for a hosted one, and the toolchain. So an edit to any of those, a URL spelled another way among them, finds no lock and the next load returns `Unlocked` until `muster lock` runs again, never a resolution on a lock made for other values.
+The key is a hash of every manifest value a kept lock's resolve turns on: the source, the git URL as written or the hosted package's name, then the pin, `root` for a git codebase, `resolution` for a hosted one, and the toolchain. A git codebase's `lock` is none of them, since it sets only whether a package takes its kept lock. So an edit to any of those, a URL spelled another way among them, finds no lock and the next load returns `Unlocked` until `muster lock` runs again, never a resolution on a lock made for other values.
 
-A load copies a kept lock as `pubspec.lock` into the directory its package resolves in before it resolves, `muster_around` for a hosted package resolved `as-dependency`, so a git checkout carries one as a file its pin lacks and the lock pub served at a hosted package's top stands.
+A load copies a kept lock as `pubspec.lock` into the directory its package resolves in before it resolves, `muster_around` for a hosted package resolved `as-dependency`, so a git checkout carries one as a file its pin lacks, or in place of the one its pin holds where its `lock` is `kept`, and the lock pub served at a hosted package's top stands.
 
 ## Writing them
 

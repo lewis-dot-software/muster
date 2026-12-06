@@ -5,6 +5,7 @@ import 'package:muster/muster.dart';
 import 'package:muster/src/load/locking.dart';
 import 'package:muster/src/model/claim_path.dart';
 import 'package:muster/src/model/git_codebase.dart';
+import 'package:muster/src/model/git_lock.dart';
 import 'package:muster/src/store/claims.dart';
 import 'package:muster/src/store/runner.dart';
 import 'package:path/path.dart' as p;
@@ -44,11 +45,13 @@ void main() {
     String name, {
     Map<String, String>? files,
     String root = '.',
+    GitLock lock = .commit,
   }) => branchedCodebase(
     origin,
     name,
     files ?? packageFiles('app', locked: false),
     root: root,
+    lock: lock,
   );
 
   Future<Locking> lock({List<String> named = const [], Runner? by}) =>
@@ -79,6 +82,61 @@ void main() {
     expect(
       await load(),
       loadedWith({'app': fetchedAt(p.join(checkoutAt(temp, 'app'), 'pkg'))}),
+    );
+  });
+
+  test("a codebase whose lock is kept is Unlocked though its commit holds "
+      "its every lock, a lock writes each kept lock from a resolve afresh, "
+      "and the load after it fetches the codebase on them, its commit's own "
+      'set aside, and a load after that finds its checkout standing', () async {
+    const String committed = '# committed\n$lockText';
+    final GitCodebase app = await codebaseNamed(
+      'app',
+      files: {
+        ...packageFiles('app', at: 'pkg', locked: false),
+        ...packageFiles('app_example', at: 'pkg/example', locked: false),
+        'pkg/pubspec.lock': committed,
+        'pkg/example/pubspec.lock': committed,
+      },
+      root: 'pkg',
+      lock: .kept,
+    );
+    await writeManifest(atRoot(temp), [app]);
+    final List<KeptLockPath> kept = [
+      keptOf(atRoot(temp), app),
+      keptOf(atRoot(temp), app, .example),
+    ];
+    expect(
+      await load(),
+      loadedWith({
+        'app': isA<Unlocked>().having((Unlocked u) => u.lock, 'lock', kept[0]),
+      }),
+    );
+    expect(await lock(), lockedWith({'app': wrote(kept)}));
+    expect(
+      await load(),
+      loadedWith({'app': fetchedAt(p.join(checkoutAt(temp, 'app'), 'pkg'))}),
+    );
+    for (final (String at, KeptLockPath lock) in [
+      ('pkg', kept[0]),
+      ('pkg/example', kept[1]),
+    ]) {
+      final String placed = await File(
+        p.joinAll([checkoutAt(temp, 'app'), ...at.split('/'), 'pubspec.lock']),
+      ).readAsString();
+      expect(placed, await File(lock.path).readAsString(), reason: at);
+      expect(placed, isNot(committed), reason: at);
+    }
+    runner.commands.clear();
+    expect(
+      await load(),
+      loadedWith({'app': fetchedAt(p.join(checkoutAt(temp, 'app'), 'pkg'))}),
+    );
+    expect(
+      runner.commands.where(
+        (Command command) => command.arguments.take(2).join(' ') == 'pub get',
+      ),
+      isEmpty,
     );
   });
 

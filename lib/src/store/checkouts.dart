@@ -613,7 +613,7 @@ class Checkouts {
         for (final RepoPath file in atCommitFiles(codebase.root)) file.path,
       ]),
     );
-    return readAtCommit(codebase.root, {
+    return readAtCommit(codebase.root, codebase.lock, {
       for (final String file in ran.stdout.split('\x00'))
         if (file.isNotEmpty) .listed(file),
     });

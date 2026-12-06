@@ -342,6 +342,7 @@ void main() {
                       : .parse(p.join(temp.path, 'no-repo-$i'))!,
                   commit: made.commit,
                   root: made.root,
+                  lock: made.lock,
                   toolchain: toolchain,
                 )),
               );
@@ -1028,6 +1029,7 @@ void main() {
                     url: .parse(p.join(temp.path, 'no-repo-$i'))!,
                     commit: made.commit,
                     root: made.root,
+                    lock: made.lock,
                     toolchain: made.toolchain,
                   ),
                   .none ||

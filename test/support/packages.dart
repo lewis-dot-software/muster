@@ -4,6 +4,7 @@ import 'package:muster/src/model/checkout_path.dart';
 import 'package:muster/src/model/commit.dart';
 import 'package:muster/src/model/consumer_root.dart';
 import 'package:muster/src/model/git_codebase.dart';
+import 'package:muster/src/model/git_lock.dart';
 import 'package:muster/src/model/toolchain.dart';
 import 'package:muster/src/store/checkouts.dart';
 import 'package:muster/src/store/runner.dart';
@@ -56,30 +57,33 @@ CheckoutPath appCheckout(Checkouts checkouts) =>
     .of(checkouts.root, .parse('app')!);
 
 /// The codebase [name] of [origin], at a new commit holding [files] and kept
-/// on a branch of its name, its [root] as given.
+/// on a branch of its name, its [root] and [lock] as given.
 Future<GitCodebase> branchedCodebase(
   Origin origin,
   String name,
   Map<String, String> files, {
   String root = '.',
+  GitLock lock = .commit,
 }) async {
   final Commit pin = await origin.commit(null, files);
   await origin.ref('refs/heads/$name', pin);
-  return codebaseOf(origin, pin, name: name, root: root);
+  return codebaseOf(origin, pin, name: name, root: root, lock: lock);
 }
 
-/// The codebase [name] of [origin], pinned at [commit], its [root] and
-/// [toolchain] as given.
+/// The codebase [name] of [origin], pinned at [commit], its [root], [lock]
+/// and [toolchain] as given.
 GitCodebase codebaseOf(
   Origin origin,
   Commit commit, {
   String name = 'app',
   String root = '.',
+  GitLock lock = .commit,
   Toolchain toolchain = .dart,
 }) => (
   name: .parse(name)!,
   url: origin.url,
   commit: commit,
   root: .parse(root)!,
+  lock: lock,
   toolchain: toolchain,
 );

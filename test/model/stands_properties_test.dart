@@ -33,6 +33,9 @@ enum _Off {
   /// The manifest names another root.
   root,
 
+  /// The manifest names the other lock.
+  gitLock,
+
   /// The manifest names another toolchain.
   toolchain,
 
@@ -170,6 +173,12 @@ GitCodebase _edited(GitCodebase codebase, Set<_Off> offs) => (
   root: offs.contains(_Off.root)
       ? (codebase.root == .top ? .parse('other')! : .top)
       : codebase.root,
+  lock: offs.contains(_Off.gitLock)
+      ? switch (codebase.lock) {
+          .commit => .kept,
+          .kept => .commit,
+        }
+      : codebase.lock,
   toolchain: offs.contains(_Off.toolchain)
       ? switch (codebase.toolchain) {
           .dart => .flutter,

@@ -1,5 +1,6 @@
 import 'package:grit/grit.dart';
 import 'package:muster/src/model/codebase.dart';
+import 'package:muster/src/model/git_lock.dart';
 import 'package:muster/src/model/git_codebase.dart';
 import 'package:muster/src/model/hosted_codebase.dart';
 import 'package:muster/src/model/lock_key.dart';
@@ -27,7 +28,7 @@ import '../support/refusals.dart';
 const Set<String> _topKeys = {'codebases'};
 
 /// The keys muster knows in a git codebase alone.
-const Set<String> _gitKeys = {'git', 'commit', 'root'};
+const Set<String> _gitKeys = {'git', 'commit', 'root', 'lock'};
 
 /// The keys muster knows in a hosted codebase alone.
 const Set<String> _hostedKeys = {'hosted', 'version', 'resolution'};
@@ -281,13 +282,17 @@ final Gen<String> _badVersion = .build((Draw draw) {
   };
 });
 
-/// A resolution that is neither `alone` nor `as-dependency`: one of each in
-/// capitals, capitalised, padded or in another case's spelling, the empty
-/// word, or any other word.
-final Gen<String> _badResolution = .oneOf([
+/// A word none of [words] is, by [parse]: one of each in capitals,
+/// capitalised, padded or in another case's spelling, one of [near], the
+/// empty word, or any other word.
+Gen<String> _badWord(
+  List<String> words,
+  Object? Function(String text) parse, {
+  List<String> near = const [],
+}) => .oneOf([
   .element(
     {
-      for (final Resolution(:String word) in Resolution.values) ...[
+      for (final String word in words) ...[
         word.toUpperCase(),
         '${word[0].toUpperCase()}${word.substring(1)}',
         '$word ',
@@ -295,16 +300,29 @@ final Gen<String> _badResolution = .oneOf([
         word.replaceAll('-', '_'),
         word.replaceAll('-', ''),
       ],
-      'asDependency',
-      'dependency',
+      ...near,
       '',
-    }.where((String word) => Resolution.parse(word) == null).toList(),
+    }.where((String word) => parse(word) == null).toList(),
   ),
   .string(
     alphabet: .letters,
     minLength: 1,
-  ).map((String word) => Resolution.parse(word) == null ? word : '${word}x'),
+  ).map((String word) => parse(word) == null ? word : '${word}x'),
 ]);
+
+/// A resolution that is neither `alone` nor `as-dependency`.
+final Gen<String> _badResolution = _badWord(
+  [for (final Resolution(:String word) in Resolution.values) word],
+  Resolution.parse,
+  near: ['asDependency', 'dependency'],
+);
+
+/// A git codebase's lock that is neither `commit` nor `kept`.
+final Gen<String> _badGitLock = _badWord(
+  [for (final GitLock(:String word) in GitLock.values) word],
+  GitLock.parse,
+  near: ['committed', 'keep', 'lock'],
+);
 
 /// [version] with [noughts] more leading noughts on each of its first three
 /// parts, a spelling pub reads as the same version.
@@ -330,6 +348,7 @@ enum _Weighed {
   git,
   commit,
   root,
+  lock,
   gitToolchain,
   hosted,
   version,
@@ -339,14 +358,20 @@ enum _Weighed {
   /// The keys a codebase of [codebase]'s kind weighs, in the order it
   /// weighs them.
   static List<_Weighed> of(Codebase codebase) => switch (codebase) {
-    Git() => [.git, .commit, .root, .gitToolchain],
+    Git() => [.git, .commit, .root, .lock, .gitToolchain],
     Hosted() => [.hosted, .version, .resolution, .hostedToolchain],
   };
 
   /// The key as the manifest writes it.
   String get key => switch (this) {
     .gitToolchain || .hostedToolchain => 'toolchain',
-    .git || .commit || .root || .hosted || .version || .resolution => name,
+    .git ||
+    .commit ||
+    .root ||
+    .lock ||
+    .hosted ||
+    .version ||
+    .resolution => name,
   };
 
   /// What the key wants of its value.
@@ -354,6 +379,7 @@ enum _Weighed {
     .git => .gitUrl,
     .commit => .fullHash,
     .root => .rootInsideRepo,
+    .lock => .gitLock,
     .gitToolchain || .hostedToolchain => .toolchain,
     .hosted => .packageName,
     .version => .version,
@@ -362,7 +388,7 @@ enum _Weighed {
 
   /// Whether a codebase of its kind refuses where the key is left out.
   bool get required => switch (this) {
-    .root || .resolution => false,
+    .root || .lock || .resolution => false,
     .git ||
     .commit ||
     .gitToolchain ||
@@ -376,6 +402,7 @@ enum _Weighed {
     .git => _badUrl,
     .commit => _badCommit,
     .root => _badRoot,
+    .lock => _badGitLock,
     .gitToolchain || .hostedToolchain => _badToolchain,
     .hosted => _badPackage,
     .version => _badVersion,
@@ -699,6 +726,54 @@ void main() {
         expect(
           parseManifest(renderManifest(entries, writing: writing)),
           badValue(['codebases', name, 'resolution'], .resolution),
+        );
+    }
+  });
+
+  property("MAN-27: A git codebase's `lock` left out reads as `commit`, and "
+      "any value but `commit` or `kept` refuses, naming its key's path.", (
+    Draw draw,
+  ) {
+    final Writing writing = draw(.element(Writing.values), label: 'writing');
+    final List<Codebase> others = draw(anyCodebases(), label: 'others');
+    final GitCodebase codebase = draw(anyGitCodebase(), label: 'codebase');
+    final (List<Codebase> codebases, int target) = _with(
+      draw,
+      others,
+      Git(codebase),
+    );
+    final String? bad = draw(
+      .oneOf([
+        _badGitLock,
+        .element([null]),
+      ]),
+      label: 'bad',
+    );
+    final List<Entry> entries = codebases.map(anyEntryOf).toList();
+    final (String name, List<Field> fields) = entries[target];
+    final List<Field> rest = [
+      for (final Field field in fields)
+        if (field.$1 != 'lock') field,
+    ];
+    switch (bad) {
+      case null:
+        entries[target] = (name, rest);
+        expect(
+          _parsed(renderManifest(entries, writing: writing))[target],
+          Git((
+            name: codebase.name,
+            url: codebase.url,
+            commit: codebase.commit,
+            root: codebase.root,
+            lock: .commit,
+            toolchain: codebase.toolchain,
+          )),
+        );
+      case final String text:
+        entries[target] = (name, [...rest, ('lock', text)]);
+        expect(
+          parseManifest(renderManifest(entries, writing: writing)),
+          badValue(['codebases', name, 'lock'], .gitLock),
         );
     }
   });
@@ -1044,10 +1119,9 @@ void main() {
       "then each codebase in the text's order, by its name, then the "
       "first key in the text's order it does not know, then its want of a "
       "kind, then its kind's keys, in one of these orders: a git "
-      "codebase's: `git`, `commit`, `root`, and `toolchain`, or a hosted "
-      "codebase's: `hosted`, `version`, `resolution`, and `toolchain`.", (
-    Draw draw,
-  ) {
+      "codebase's: `git`, `commit`, `root`, `lock`, and `toolchain`, or a "
+      "hosted codebase's: `hosted`, `version`, `resolution`, and "
+      "`toolchain`.", (Draw draw) {
     final List<Codebase> codebases = draw(someCodebases, label: 'codebases');
     final List<_Drawn> faults = draw(
       .list(
@@ -1191,8 +1265,8 @@ void main() {
   property(
     "MAN-4: Of two git codebases: they share a kept lock's key exactly when "
     'they agree on: URL as written, commit, `root`, and toolchain, and none of '
-    "these moves the key: a rename, a `root` spelt another way, the keys' "
-    'order, or the codebases beside it.',
+    "these moves the key: a rename, a `root` spelt another way, its `lock`, "
+    "the keys' order, or the codebases beside it.",
     (Draw draw) {
       final Writing writing = draw(.element(Writing.values), label: 'writing');
       final GitCodebase a = draw(nearby, label: 'a');
@@ -1203,6 +1277,10 @@ void main() {
         label: 'spelling',
       );
       final bool reversed = draw(.boolean(), label: 'reversed');
+      final GitLock? lock = draw(
+        .element([...GitLock.values, null]),
+        label: 'lock',
+      );
       expect(
         LockKey.of(Git(a)) == .of(Git(b)),
         a.url == b.url &&
@@ -1217,6 +1295,7 @@ void main() {
         ('git', a.url.url),
         ('commit', a.commit.hash),
         if (root != null) ('root', root),
+        if (lock != null) ('lock', lock.word),
         ('toolchain', a.toolchain.name),
       ];
       final List<Codebase> parsed = _parsed(

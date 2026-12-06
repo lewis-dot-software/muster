@@ -3,6 +3,7 @@ import 'package:yaml/yaml.dart';
 import 'codebase.dart';
 import 'codebase_name.dart';
 import 'commit.dart';
+import 'git_lock.dart';
 import 'git_url.dart';
 import 'key_path.dart';
 import 'manifest.dart';
@@ -20,8 +21,8 @@ import 'written.dart';
 /// Reads a manifest's [text] into its codebases, or refuses it on the first
 /// fault met: the top's unknown keys, then `codebases`, then each codebase in
 /// the text's order, its name, then its keys, then its kind's keys in turn,
-/// each found and weighed before the next: `git`, `commit`, `root` and
-/// `toolchain` for a git codebase, and `hosted`, `version`, `resolution` and
+/// each found and weighed before the next: `git`, `commit`, `root`, `lock`
+/// and `toolchain` for a git codebase, and `hosted`, `version`, `resolution` and
 /// `toolchain` for a hosted one.
 ///
 /// A codebase's kind is the one its first key of a kind's own names, and a
@@ -37,7 +38,8 @@ import 'written.dart';
 ///
 /// The text is one YAML mapping whose one key, `codebases`, maps each
 /// codebase's name to its fields: a git codebase's `git` URL, its `commit`,
-/// its `root`, `.` where it is left out, and its `toolchain`, or a hosted
+/// its `root`, `.` where it is left out, its `lock`, `commit` where it is
+/// left out, and its `toolchain`, or a hosted
 /// one's `hosted` package, its `version`, its `resolution`, `alone` where it
 /// is left out, and its `toolchain`.
 ManifestParse parseManifest(String text) {
@@ -59,6 +61,7 @@ enum _Key {
   git,
   commit,
   root,
+  lock,
   hosted,
   version,
   resolution,
@@ -67,7 +70,7 @@ enum _Key {
   /// The kind whose codebases alone hold the key, or null for a key both
   /// kinds hold.
   _Kind? get kind => switch (this) {
-    .git || .commit || .root => .git,
+    .git || .commit || .root || .lock => .git,
     .hosted || .version || .resolution => .hosted,
     .toolchain => null,
   };
@@ -128,6 +131,7 @@ Codebase _codebase(YamlNode key, YamlNode value, KeyPath codebases) {
       url: _field(fields, .git, .gitUrl, GitUrl.parse),
       commit: _field(fields, .commit, .fullHash, Commit.parse),
       root: _fieldOr(fields, .root, .rootInsideRepo, RepoRoot.parse, .top),
+      lock: _fieldOr(fields, .lock, .gitLock, GitLock.parse, .commit),
       toolchain: _field(fields, .toolchain, .toolchain, Toolchain.parse),
     )),
     .hosted => Hosted((

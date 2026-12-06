@@ -521,6 +521,7 @@ void main() {
         url: .parse('${origin.url.url}/')!,
         commit: codebase.commit,
         root: codebase.root,
+        lock: codebase.lock,
         toolchain: codebase.toolchain,
       );
       await checkouts.checkout(Git(respelled), locks);

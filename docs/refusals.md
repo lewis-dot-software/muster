@@ -54,6 +54,7 @@ A `KeyPath` is where a key sits, read back as `dotted`: each key from the top jo
 | `rootInsideRepo` | A `root` inside its repo |
 | `version` | A `version` pub reads, as `1.2.3` or `2.0.0-dev.1` is |
 | `resolution` | A `resolution` |
+| `gitLock` | A git codebase's `lock` |
 
 `BadValue.written` is a `Written`, what the manifest wrote in its place:
 

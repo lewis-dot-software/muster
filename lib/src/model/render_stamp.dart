@@ -13,8 +13,8 @@ import 'stamped_package_of.dart';
 
 /// The text of [stamp], a JSON object of its values, its codebase's as its
 /// kind writes them, its packages in [Package]'s order, its unresolved
-/// example's path dependency and the hash of its tracked files' edits, each
-/// null where there is none, the other kind's always.
+/// example's path dependency, the hash of its tracked files' edits and a git
+/// codebase's lock, each null where there is none, the other kind's always.
 String renderStamp(Stamp stamp) {
   final (
     Map<String, Object?> codebase,
@@ -26,6 +26,7 @@ String renderStamp(Stamp stamp) {
         'git': git.url.url,
         'commit': git.commit.hash,
         'root': git.root.path,
+        'lock': git.lock.word,
         'toolchain': git.toolchain.name,
       },
       {'unresolved': null, 'edits': edits?.hex},
@@ -37,6 +38,7 @@ String renderStamp(Stamp stamp) {
           'hosted': hosted.package.name,
           'version': hosted.version.version,
           'resolution': hosted.resolution.word,
+          'lock': null,
           'toolchain': hosted.toolchain.name,
         },
         {

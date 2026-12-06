@@ -7,8 +7,9 @@ import 'git_codebase.dart';
 import 'hosted_codebase.dart';
 
 /// The key a kept lock's file is named by: a SHA-256, in hexadecimal, of every
-/// manifest value a codebase's resolve turns on, so an edit to any of them
-/// finds no lock made for other values.
+/// manifest value a kept lock's resolve turns on, so an edit to any of them
+/// finds no lock made for other values. A git codebase's lock is none of
+/// them, since it sets only whether a package takes its kept lock.
 extension type const LockKey._(String hex) {
   /// The key of [codebase]'s kept lock, from its kind and nothing else of its
   /// manifest but a git codebase's URL as written, its commit, its root and

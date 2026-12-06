@@ -208,7 +208,7 @@ Test: [test/load/lock_properties_test.dart](../test/load/lock_properties_test.da
 
 The lock chosen for each package a git codebase resolves, its `root` and an `example/` with a pubspec of its own, is:
 
-- The `pubspec.lock` its commit holds there.
+- The `pubspec.lock` its commit holds there, where its `lock` is `commit`.
 - Else its kept lock.
 - And with neither, the first such package, the root's before the example's, is the one lacking.
 
@@ -232,6 +232,7 @@ Of two git codebases:
 - And none of these moves the key:
   - A rename.
   - A `root` spelt another way.
+  - Its `lock`.
   - The keys' order.
   - Or the codebases beside it.
 
@@ -394,6 +395,7 @@ Of several faults in a manifest, the one refused is the first the parse weighs, 
     - `git`.
     - `commit`.
     - `root`.
+    - `lock`.
     - And `toolchain`.
   - Or a hosted codebase's:
     - `hosted`.
@@ -421,7 +423,7 @@ Test: [test/load/named_twice_properties_test.dart](../test/load/named_twice_prop
 
 ### MAN-25: A git checkout holds its chosen lock
 
-A git checkout holds the lock chosen for each package it resolves as its `pubspec.lock`, its commit's before its kept lock, its `root` and its `example/` alike.
+A git checkout holds the lock chosen for each package it resolves as its `pubspec.lock`, its commit's before its kept lock where its `lock` is `commit`, and its kept lock alone where it is `kept`, its `root` and its `example/` alike.
 
 Test: [test/store/placed_lock_properties_test.dart](../test/store/placed_lock_properties_test.dart)
 
@@ -432,6 +434,12 @@ A manifest whose keys and values each open on any of these parses as it does wit
 - An anchor.
 - The tag of the type YAML reads them as.
 - Or both, in either order.
+
+Test: [test/model/manifest_properties_test.dart](../test/model/manifest_properties_test.dart)
+
+### MAN-27: A lock left out is `commit`
+
+A git codebase's `lock` left out reads as `commit`, and any value but `commit` or `kept` refuses, naming its key's path.
 
 Test: [test/model/manifest_properties_test.dart](../test/model/manifest_properties_test.dart)
 

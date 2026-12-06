@@ -28,4 +28,7 @@ enum Wanted {
 
   /// A hosted package's resolution, `alone` or `as-dependency`.
   resolution,
+
+  /// A git codebase's lock, `commit` or `kept`.
+  gitLock,
 }

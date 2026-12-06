@@ -9,8 +9,9 @@
 /// [Muster.load] clones each URL once into a cache every consumer on the
 /// machine shares, checks each git codebase out and unpacks each hosted one
 /// under the consumer's `.dart_tool/muster/`, and resolves each on its lock:
-/// the `pubspec.lock` its commit holds, or else a kept lock beside its
-/// manifest, which `dart run muster lock` writes. It gives [Refused] where
+/// the `pubspec.lock` its commit holds, unless its manifest sets that aside,
+/// or else a kept lock beside its manifest, which `dart run muster lock`
+/// writes. It gives [Refused] where
 /// the load cannot start, and else [Loaded] with each codebase's
 /// [FetchOutcome], every failure among them a value.
 ///

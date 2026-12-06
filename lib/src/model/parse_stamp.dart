@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'codebase_name.dart';
 import 'commit.dart';
 import 'content_hash.dart';
+import 'git_lock.dart';
 import 'git_url.dart';
 import 'hosted_example.dart';
 import 'lock_source.dart';
@@ -51,7 +52,7 @@ Stamp? parseStamp(String text) {
 }
 
 /// How many keys a stamp's object holds, of either kind.
-const int _stampKeys = 9;
+const int _stampKeys = 10;
 
 /// The example a hosted stamp's `unresolved` [json] and its [stamped]
 /// example package name together, or null where [json] is neither null nor
@@ -101,7 +102,8 @@ final Map<String, LockSource> _sources = LockSource.values.asNameMap();
 /// The codebase a stamp's object [json] names, by the keys of its kind, with
 /// what a resolve of that kind leaves, its [example] package stamped among
 /// it, or null where it names none: a git codebase's edits beside no
-/// unresolved example, or a hosted codebase's example beside no edits.
+/// unresolved example, or a hosted codebase's example beside no edits and no
+/// lock.
 StampedCodebase? _kind(Map<Object?, Object?> json, StampedPackage? example) =>
     switch (json) {
       {
@@ -109,6 +111,7 @@ StampedCodebase? _kind(Map<Object?, Object?> json, StampedPackage? example) =>
         'git': final String git,
         'commit': final String commit,
         'root': final String root,
+        'lock': final String lock,
         'toolchain': final String toolchain,
         'edits': final Object? edits,
         'unresolved': null,
@@ -118,6 +121,7 @@ StampedCodebase? _kind(Map<Object?, Object?> json, StampedPackage? example) =>
           GitUrl.parse(git),
           Commit.parse(commit),
           RepoRoot.parse(root),
+          GitLock.parse(lock),
           Toolchain.parse(toolchain),
           _edits(edits),
         )) {
@@ -126,6 +130,7 @@ StampedCodebase? _kind(Map<Object?, Object?> json, StampedPackage? example) =>
             final GitUrl url,
             final Commit commit,
             final RepoRoot root,
+            final GitLock lock,
             final Toolchain toolchain,
             (final ContentHash? edits,),
           ) =>
@@ -135,6 +140,7 @@ StampedCodebase? _kind(Map<Object?, Object?> json, StampedPackage? example) =>
                 url: url,
                 commit: commit,
                 root: root,
+                lock: lock,
                 toolchain: toolchain,
               ),
               edits: edits,
@@ -147,6 +153,7 @@ StampedCodebase? _kind(Map<Object?, Object?> json, StampedPackage? example) =>
         'hosted': final String package,
         'version': final String version,
         'resolution': final String resolution,
+        'lock': null,
         'toolchain': final String toolchain,
         'unresolved': final Object? unresolved,
         'edits': null,

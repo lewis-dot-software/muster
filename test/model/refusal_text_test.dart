@@ -166,6 +166,12 @@ void main() {
             '    resolution: dependency\n    toolchain: dart\n',
         'codebases.app.resolution: dependency is not alone or as-dependency',
       ),
+      'a lock of neither word': (
+        'codebases:\n  app:\n    git: https://example.com/app.git\n'
+            '    commit: ${'a' * 40}\n    lock: committed\n'
+            '    toolchain: dart\n',
+        'codebases.app.lock: committed is not commit or kept',
+      ),
       'a key holding a tab, as it stands': (
         r'"a\tb": c'
             '\n',

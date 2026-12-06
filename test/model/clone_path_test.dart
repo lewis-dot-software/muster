@@ -117,6 +117,7 @@ void main() {
               url: a.url,
               commit: other.commit,
               root: other.root,
+              lock: other.lock,
               toolchain: other.toolchain,
             )
           : other;

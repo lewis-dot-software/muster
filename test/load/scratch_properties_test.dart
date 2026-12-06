@@ -282,6 +282,7 @@ void main() {
             url: .parse(p.join(temp.path, 'nowhere'))!,
             commit: app.commit,
             root: app.root,
+            lock: app.lock,
             toolchain: app.toolchain,
           ),
           .notNamed ||

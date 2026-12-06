@@ -213,6 +213,7 @@ void main() {
         url: .parse('${origin.url.url}/')!,
         commit: app.commit,
         root: app.root,
+        lock: app.lock,
         toolchain: app.toolchain,
       );
       final String root = p.join(temp.path, 'elsewhere');

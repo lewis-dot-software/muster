@@ -41,4 +41,5 @@ String _wantedText(Wanted wanted) => switch (wanted) {
   .rootInsideRepo => 'a relative path inside its repo',
   .version => 'a version pub reads',
   .resolution => 'alone or as-dependency',
+  .gitLock => 'commit or kept',
 };

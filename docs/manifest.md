@@ -27,6 +27,7 @@ codebases:
 |---|---|---|
 | `git`, `commit` | Git | Its URL, and the full hash it is pinned at |
 | `root` | Git | The package inside the repo that resolves and is handed out, `.` where it is left out |
+| `lock` | Git | `commit` or `kept`, the lock its packages resolve on, `commit` where it is left out ([locks](locks.md)) |
 | `hosted`, `version` | Hosted | A package from pub.dev at its version |
 | `resolution` | Hosted | `alone` or `as-dependency`, `alone` where it is left out |
 | `toolchain` | Both | `dart` or `flutter`, the one that resolves it, never left out |
