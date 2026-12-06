@@ -1,8 +1,10 @@
 import 'dart:io';
 
 import 'package:muster/src/model/git_url.dart';
+import 'package:muster/src/store/process_environment.dart';
 import 'package:path/path.dart' as p;
 
+import 'on_path.dart';
 import 'shell_quoted.dart';
 
 /// An sshd a test's ssh starts as its proxy command, serving one connection
@@ -126,16 +128,12 @@ const String _host = 'muster.invalid';
 /// The absolute path of an `sshd`, which it needs to start, or null where
 /// none stands in `/usr/sbin` or on the test process's `PATH`.
 String? _sshdPath() {
-  for (final String directory in [
-    '/usr/sbin',
-    ...?Platform.environment['PATH']?.split(':'),
-  ]) {
-    final String sshd = p.join(directory, 'sshd');
-    if (File(sshd).existsSync()) {
-      return p.absolute(sshd);
-    }
-  }
-  return null;
+  // Distributions keep sshd in `/usr/sbin`, which a user's `PATH` often
+  // leaves out.
+  const String system = '/usr/sbin/sshd';
+  return File(system).existsSync()
+      ? system
+      : onPath('sshd', processEnvironment());
 }
 
 /// What [executable] wrote, run with [arguments] to an exit of 0.
