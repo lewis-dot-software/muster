@@ -6,7 +6,6 @@ import 'package:muster/src/cli/exit_code.dart';
 import 'package:muster/src/cli/verb.dart';
 import 'package:muster/src/load/loads.dart';
 import 'package:muster/src/load/locking.dart';
-import 'package:muster/src/model/git_codebase.dart';
 import 'package:muster/src/model/kept_lock_path.dart';
 import 'package:muster/src/model/lock_outcome.dart';
 import 'package:muster/src/model/lock_removal.dart';

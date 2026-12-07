@@ -13,12 +13,12 @@ import 'locker.dart';
 class FixedLoads implements Loads {
   /// The runs whose every load gives [loads] and every lock [locks].
   FixedLoads({Load? loads, Locking? locks})
-    : _loads = loads ?? Loaded(_muster, const {}),
+    : _loads = loads ?? Loaded(_muster, const {}, const {}),
       _locks = locks ?? const Locked({}, []);
 
-  /// The runs whose every load gives [outcomes].
+  /// The runs whose every load gives [outcomes], beside no codebase's entry.
   FixedLoads.loading(Map<CodebaseName, FetchOutcome> outcomes)
-    : this(loads: Loaded(_muster, outcomes));
+    : this(loads: Loaded(_muster, const {}, outcomes));
 
   final Load _loads;
 

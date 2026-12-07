@@ -192,6 +192,12 @@ A `ScratchFailed` whose directory cannot be removed:
 
 Test: [test/load/scratch_properties_test.dart](../test/load/scratch_properties_test.dart)
 
+### LOA-18: A load hands back each codebase's entry
+
+A load hands back each codebase's entry as its manifest names it, beside the manifest that names it, keyed and ordered as its outcome, whatever its kind, where its fetch fails.
+
+Test: [test/load/load_properties_test.dart](../test/load/load_properties_test.dart)
+
 ## Manifest
 
 ### MAN-1: A lock writes what is lacking, then nothing

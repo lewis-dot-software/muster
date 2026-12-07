@@ -13,7 +13,8 @@
 /// or else a kept lock beside its manifest, which `dart run muster lock`
 /// writes. It gives [Refused] where
 /// the load cannot start, and else [Loaded] with each codebase's
-/// [FetchOutcome], every failure among them a value.
+/// [FetchOutcome], every failure among them a value, beside each codebase's
+/// [ManifestEntry] in [Loaded.codebases], its toolchain among it.
 ///
 /// [Loaded.muster] gives a consumer that must move a git codebase off its
 /// pin a [Scratch], a worktree of its own to move, in a temporary directory.
@@ -24,6 +25,7 @@ export 'src/load/muster.dart' show Muster;
 export 'src/load/scratch.dart' show Scratch;
 export 'src/load/scratching.dart'
     show Scratching, Scratched, NotNamed, NotGit, ScratchFailed;
+export 'src/model/codebase.dart' show Codebase, Git, Hosted;
 export 'src/model/codebase_name.dart' show CodebaseName;
 export 'src/model/command.dart' show Command;
 export 'src/model/consumer_root.dart' show ConsumerRoot;
@@ -43,7 +45,10 @@ export 'src/model/fetch_outcome.dart'
         StoreFailed,
         PinMissing,
         Unlocked;
+export 'src/model/git_codebase.dart' show GitCodebase;
+export 'src/model/git_lock.dart' show GitLock;
 export 'src/model/git_url.dart' show GitUrl;
+export 'src/model/hosted_codebase.dart' show HostedCodebase;
 export 'src/model/kept_lock_path.dart' show KeptLockPath;
 export 'src/model/key_path.dart' show KeyPath;
 export 'src/model/load_refusal.dart'
@@ -59,6 +64,7 @@ export 'src/model/load_refusal.dart'
         NoCache,
         NoClaim;
 export 'src/model/lock_path.dart' show LockPath;
+export 'src/model/manifest_entry.dart' show ManifestEntry;
 export 'src/model/manifest_path.dart' show ManifestPath;
 export 'src/model/move.dart' show Move, Moved, MoveFailed;
 export 'src/model/os.dart' show Os;
@@ -74,9 +80,13 @@ export 'src/model/manifest_refusal.dart'
         MissingKind,
         BadValue;
 export 'src/model/package_path.dart' show PackagePath;
+export 'src/model/package_version.dart' show PackageVersion;
 export 'src/model/pubspec_overrides_path.dart' show PubspecOverridesPath;
 export 'src/model/pubspec_path.dart' show PubspecPath;
+export 'src/model/repo_root.dart' show RepoRoot;
+export 'src/model/resolution.dart' show Resolution;
 export 'src/model/sdk_version.dart' show SdkVersion;
+export 'src/model/toolchain.dart' show Toolchain;
 export 'src/model/wanted.dart' show Wanted;
 export 'src/model/written.dart'
     show Written, WrittenText, WrittenList, WrittenMapping, WrittenNothing;

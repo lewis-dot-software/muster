@@ -13,6 +13,7 @@ import '../model/lock_outcome.dart';
 import '../model/lock_removal.dart';
 import '../model/locks_directory.dart';
 import '../model/manifest.dart';
+import '../model/manifest_entry.dart';
 import '../model/manifest_merge.dart';
 import '../model/manifest_parse.dart';
 import '../model/manifest_path.dart';
@@ -81,8 +82,9 @@ class Loader implements Loads {
   ///
   /// Every expected failure a codebase meets is its outcome, and the load
   /// goes on to the next. Another load acting on a codebase's clone or
-  /// checkout is waited on, never acted beside. The [Loaded] carries the
-  /// [Muster] that makes a scratch of each git codebase the manifests name.
+  /// checkout is waited on, never acted beside. The [Loaded] carries each
+  /// codebase's entry as its manifest names it, and the [Muster] that makes
+  /// a scratch of each git codebase the manifests name.
   @override
   Future<Load> load({List<String> named = const [], String? root}) async {
     final _Read read;
@@ -114,7 +116,17 @@ class Loader implements Loads {
       }),
       .new(read.clones, _runner, _claims, _temp),
     );
-    return Loaded(muster, .unmodifiable(outcomes));
+    return Loaded(
+      muster,
+      .unmodifiable(<CodebaseName, ManifestEntry>{
+        for (final (:codebase, :manifest) in read.codebases)
+          codebase.name: (
+            codebase: codebase,
+            manifest: read.manifests[manifest],
+          ),
+      }),
+      .unmodifiable(outcomes),
+    );
   }
 
   /// Reads the manifests as [load] does, the working directory the root,

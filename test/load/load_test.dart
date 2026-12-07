@@ -2,11 +2,8 @@ import 'dart:io';
 
 import 'package:muster/muster.dart';
 import 'package:muster/src/load/loader.dart';
-import 'package:muster/src/model/codebase.dart';
-import 'package:muster/src/model/git_codebase.dart';
 import 'package:muster/src/model/kept_lock_path.dart';
 import 'package:muster/src/model/sdk_version.dart';
-import 'package:muster/src/model/toolchain.dart';
 import 'package:muster/src/store/runner.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
@@ -112,6 +109,23 @@ void main() {
       );
     },
   );
+
+  test('a codebase fetched is handed back as its manifest entry names it, '
+      'beside the manifest that names it', () async {
+    final GitCodebase app = await codebaseNamed('app');
+    await writeManifest(atRoot(temp), [app]);
+    final Loaded loaded = switch (await load()) {
+      final Loaded loaded => loaded,
+      final Refused refused => fail('refused: ${refused.reason}'),
+    };
+    expect(loaded.outcomes[app.name], fetchedAt(checkoutOf('app')));
+    expect(loaded.codebases, {
+      app.name: (
+        codebase: Git(app),
+        manifest: ManifestPath.parse(atRoot(temp), .posix)!,
+      ),
+    });
+  });
 
   test(
     "manifests named replace the root's muster.yaml and MUSTER_MANIFESTS",

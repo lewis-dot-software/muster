@@ -1,6 +1,4 @@
 import 'package:muster/muster.dart';
-import 'package:muster/src/model/codebase.dart';
-import 'package:muster/src/model/git_codebase.dart';
 import 'package:muster/src/model/kept_lock_path.dart';
 import 'package:muster/src/model/package.dart';
 import 'package:muster/src/model/package_path.dart';

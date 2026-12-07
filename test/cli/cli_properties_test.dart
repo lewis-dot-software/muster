@@ -7,7 +7,6 @@ import 'package:muster/src/cli/cli.dart';
 import 'package:muster/src/cli/exit_code.dart';
 import 'package:muster/src/model/failure_note.dart';
 import 'package:muster/src/load/locking.dart';
-import 'package:muster/src/model/git_codebase.dart';
 import 'package:muster/src/model/lock_outcome.dart';
 import 'package:muster/src/model/lock_removal.dart';
 import 'package:muster/src/model/quoted.dart';

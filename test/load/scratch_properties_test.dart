@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:grit/grit.dart';
 import 'package:muster/muster.dart';
-import 'package:muster/src/model/git_codebase.dart';
 import 'package:muster/src/store/store_fault.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';

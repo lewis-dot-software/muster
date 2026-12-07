@@ -4,8 +4,6 @@ import 'dart:io';
 import 'package:muster/muster.dart';
 import 'package:muster/src/load/locking.dart';
 import 'package:muster/src/model/claim_path.dart';
-import 'package:muster/src/model/git_codebase.dart';
-import 'package:muster/src/model/git_lock.dart';
 import 'package:muster/src/store/claims.dart';
 import 'package:muster/src/store/runner.dart';
 import 'package:path/path.dart' as p;

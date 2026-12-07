@@ -11,7 +11,7 @@ aliases: Load, Loaded, FetchOutcome, Fetched, failures, Example, PackagePath, se
 
 | Case | Carries |
 |---|---|
-| `Loaded` | `outcomes`, each codebase's `FetchOutcome` keyed by its `CodebaseName`, in the manifests' order, and `muster`, the `Muster` that makes its scratches ([scratches](scratches.md)) |
+| `Loaded` | `outcomes`, each codebase's `FetchOutcome` keyed by its `CodebaseName`, in the manifests' order, `codebases`, each codebase's `ManifestEntry` keyed alike ([manifest](manifest.md)), and `muster`, the `Muster` that makes its scratches ([scratches](scratches.md)) |
 | `Refused` | `reason`, the `LoadRefusal` that stopped the load before any process started or any file was written ([refusals](refusals.md)) |
 
 A load brings its codebases to their pins one after another, and a failure in one goes on to the next, so every codebase has its outcome.

@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:grit/grit.dart';
 import 'package:muster/muster.dart';
-import 'package:muster/src/model/codebase.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 

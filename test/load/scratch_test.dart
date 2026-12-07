@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:muster/muster.dart';
-import 'package:muster/src/model/git_codebase.dart';
 import 'package:muster/src/store/claims.dart';
 import 'package:muster/src/store/runner.dart';
 import 'package:muster/src/store/store_fault.dart';

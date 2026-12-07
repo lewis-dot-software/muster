@@ -7,16 +7,13 @@ import 'package:muster/src/load/locking.dart';
 import 'package:muster/src/load/process_loads.dart';
 import 'package:muster/src/model/around_pubspec.dart';
 import 'package:muster/src/model/checkout_path.dart';
-import 'package:muster/src/model/codebase.dart';
 import 'package:muster/src/model/content_hash.dart';
 import 'package:muster/src/model/environment.dart';
-import 'package:muster/src/model/git_codebase.dart';
 import 'package:muster/src/model/kept_lock_path.dart';
 import 'package:muster/src/model/package.dart';
 import 'package:muster/src/model/parse_stamp.dart';
 import 'package:muster/src/model/stamp.dart';
 import 'package:muster/src/model/stamped_package_of.dart';
-import 'package:muster/src/model/toolchain.dart';
 import 'package:muster/src/store/runner.dart';
 import 'package:muster/src/store/store_fault.dart';
 import 'package:path/path.dart' as p;
@@ -630,6 +627,63 @@ void main() {
       }
     }),
     settings: .new(runs: 10, shrinkSteps: gitShrinks),
+  );
+
+  property(
+    "LOA-18: A load hands back each codebase's entry as its manifest names "
+    'it, beside the manifest that names it, keyed and ordered as its '
+    'outcome, whatever its kind, where its fetch fails.',
+    (Draw draw) => inTemp((Directory temp) async {
+      final List<Codebase> codebases = draw(someCodebases, label: 'codebases');
+      final List<int> placed = draw(
+        .list(
+          .integer(min: 0, max: 2),
+          minLength: codebases.length,
+          maxLength: codebases.length,
+        ),
+        label: 'placed',
+      );
+      final bool rootFirst = draw(.boolean(), label: 'rootFirst');
+      final _Bench bench = await .make(temp);
+      final Map<String, ManifestEntry> expected = {};
+      for (int index = 0; index < 3; index++) {
+        final List<Codebase> named = [
+          for (final (int at, Codebase codebase) in codebases.indexed)
+            if (placed[at] == index) codebase,
+        ];
+        if (named.isEmpty) {
+          continue;
+        }
+        final bool atTheRoot = index == 0 && rootFirst;
+        final String path = atTheRoot
+            ? atRoot(temp)
+            : p.join(temp.path, 'manifests', 'm$index.yaml');
+        await writeFile(path, renderManifest(named.map(anyEntryOf).toList()));
+        if (!atTheRoot) {
+          bench.give(path, rootFirst ? .variable : .argument);
+        }
+        for (final Codebase codebase in named) {
+          expected[codebase.name.name] = (
+            codebase: codebase,
+            manifest: .parse(path, .posix)!,
+          );
+        }
+      }
+      // No process starts, so every codebase fails its first act, and the
+      // load reaches no network.
+      final Loaded loaded = switch (await bench.load(unstartableIn(temp))) {
+        final Loaded loaded => loaded,
+        final Refused refused => fail('refused: ${refused.reason}'),
+      };
+      expect([
+        for (final CodebaseName name in loaded.codebases.keys) name.name,
+      ], expected.keys.toList());
+      expect(loaded.codebases.keys.toList(), loaded.outcomes.keys.toList());
+      for (final MapEntry<String, ManifestEntry>(:key, :value)
+          in expected.entries) {
+        expect(loaded.codebases[CodebaseName.parse(key)!], value, reason: key);
+      }
+    }),
   );
 
   property(

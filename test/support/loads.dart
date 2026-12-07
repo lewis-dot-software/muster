@@ -7,7 +7,6 @@ import 'package:muster/src/model/cache_variable.dart';
 import 'package:muster/src/model/checkout_path.dart';
 import 'package:muster/src/model/clone_path.dart';
 import 'package:muster/src/model/environment.dart';
-import 'package:muster/src/model/git_codebase.dart';
 import 'package:muster/src/model/locks_directory.dart';
 import 'package:muster/src/model/temp_directory.dart';
 import 'package:muster/src/store/claims.dart';

@@ -98,7 +98,7 @@ Every expected failure is a value, so a consumer cannot reach a checkout without
 
 | Case | Carries |
 |---|---|
-| `Loaded` | The `Muster` that makes a scratch of each git codebase the manifests name, and each codebase's `FetchOutcome` in the manifests' order, keyed by name |
+| `Loaded` | The `Muster` that makes a scratch of each git codebase the manifests name, each codebase's entry as its manifest names it beside that manifest's path, and each codebase's `FetchOutcome`, both in the manifests' order, keyed by name |
 | `Refused` | Why the load refused, before any process or file write: a manifest whose file name does not end `.yaml` after a stem of its own, one missing, unreadable or not YAML, a key's path in one, a name met twice, no manifest at all, a working directory the system cannot give, no cache, or a system muster takes no claim on |
 
 `FetchOutcome` is a sealed type:

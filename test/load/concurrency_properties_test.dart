@@ -7,7 +7,6 @@ import 'package:muster/src/model/cache_directory.dart';
 import 'package:muster/src/model/clone_path.dart';
 import 'package:muster/src/load/loader.dart';
 import 'package:muster/src/load/locking.dart';
-import 'package:muster/src/model/hosted_codebase.dart';
 import 'package:muster/src/model/lock_outcome.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
