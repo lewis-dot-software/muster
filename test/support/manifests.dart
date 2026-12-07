@@ -179,15 +179,14 @@ bool readsBare(String text) {
 }
 
 /// [codebase] as a manifest writes it, its root left out where it is the
-/// repo's top, and its lock left out where it is `commit` and [lockOut] is
-/// set.
-Entry entryOf(GitCodebase codebase, {bool lockOut = true}) => (
+/// repo's top, and its lock where it is `commit`.
+Entry entryOf(GitCodebase codebase) => (
   codebase.name.name,
   [
     ('git', codebase.url.url),
     ('commit', codebase.commit.hash),
     if (codebase.root != .top) ('root', codebase.root.path),
-    if (!lockOut || codebase.lock != .commit) ('lock', codebase.lock.word),
+    if (codebase.lock != .commit) ('lock', codebase.lock.word),
     ('toolchain', codebase.toolchain.name),
   ],
 );
