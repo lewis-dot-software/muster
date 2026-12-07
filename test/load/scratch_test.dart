@@ -10,6 +10,7 @@ import 'package:test/test.dart';
 
 import '../support/chmod.dart';
 import '../support/files_under.dart';
+import '../support/flutter_skipped.dart';
 import '../support/git.dart';
 import '../support/hosted.dart';
 import '../support/loads.dart';
@@ -64,8 +65,12 @@ void main() {
     };
   }
 
-  Future<Scratch> scratchOf(Muster muster, String name) async {
-    final Scratching made = await muster.scratch(.parse(name)!);
+  Future<Scratch> scratchOf(
+    Muster muster,
+    String name, {
+    ScratchLock lock = .afresh,
+  }) async {
+    final Scratching made = await muster.scratch(.parse(name)!, lock: lock);
     return switch (made) {
       Scratched(:final Scratch scratch) => scratch,
       NotNamed() || NotGit() || ScratchFailed() => fail('$made'),
@@ -217,6 +222,30 @@ void main() {
       }
     });
   }
+
+  test("a scratch of a Flutter codebase made on its checkout's lock resolves "
+      'by flutter at its pin, and again by flutter after a move', () async {
+    final (_, List<Commit> commits) = await history();
+    final GitCodebase app = codebaseOf(
+      origin,
+      commits.last,
+      toolchain: .flutter,
+    );
+    final Muster muster = await loaded([app]);
+    // The executable of each resolve given since the last clear.
+    List<Executable> resolvedBy() => [
+      for (final Command command in runner.commands)
+        if (command.arguments.take(2).join(' ') == 'pub get')
+          command.executable,
+    ];
+    runner.commands.clear();
+    final Scratch scratch = await scratchOf(muster, 'app', lock: .checkout);
+    expect(resolvedBy(), [Executable.flutter]);
+    runner.commands.clear();
+    expect(await scratch.move(commits.first), isA<Moved>());
+    expect(resolvedBy(), [Executable.flutter]);
+    expect(await scratch.dispose(), isA<Disposed>());
+  }, skip: flutterSkipped);
 
   test('a move to a commit on none of its branches or tags fails as '
       'PinMissing, the scratch where it was', () async {
