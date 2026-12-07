@@ -36,12 +36,15 @@ final class NotGit extends Scratching {
   final CodebaseName name;
 }
 
-/// A make that failed, its directory removed, or left in the temporary
-/// directory where that removal fails too.
+/// A make that failed, or, on its checkout's lock, did not resolve, its
+/// directory removed, or left in the temporary directory where that removal
+/// fails too.
 final class ScratchFailed extends Scratching {
   /// The make that failed for [failure].
   const ScratchFailed(this.failure);
 
-  /// Why the scratch could not be made.
-  final ActFailure failure;
+  /// Why the scratch could not be made: an [ActFailure], or [Unlocked] where
+  /// it is made on its checkout's lock and that lock is a kept one not
+  /// there.
+  final FetchFailure failure;
 }

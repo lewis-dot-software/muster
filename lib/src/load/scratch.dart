@@ -2,7 +2,9 @@ import '../model/commit.dart';
 import '../model/disposal.dart';
 import '../model/git_codebase.dart';
 import '../model/move.dart';
+import '../model/move_seed.dart';
 import '../model/package_path.dart';
+import '../model/scratch_lock.dart';
 import '../model/scratch_path.dart';
 import '../store/scratches.dart';
 import '../store/store_fault.dart';
@@ -11,7 +13,7 @@ import '../store/store_fault.dart';
 /// own to move to any commit, since no load reads it, until it is disposed
 /// of.
 final class Scratch {
-  Scratch._(this._scratches, this._codebase, this._at);
+  Scratch._(this._scratches, this._codebase, this._at, this._seed);
 
   final Scratches _scratches;
 
@@ -19,16 +21,19 @@ final class Scratch {
 
   final ScratchPath _at;
 
+  final MoveSeed _seed;
+
   /// The package at the codebase's root, inside the scratch.
   PackagePath get package => packageInScratch(_at, _codebase.root);
 
   /// Moves the scratch to [commit], holding that commit's tracked files
   /// alone: every tracked file's edit reverted and every other file removed,
   /// ignored ones among them, the clone fetched first where it lacks
-  /// [commit]. Then resolves [package] afresh by the codebase's toolchain,
-  /// its example left unresolved, on the `pubspec.lock` the commit holds as
-  /// a start, or on none where the codebase sets its commit's lock aside. No
-  /// checkout of any consumer's is touched.
+  /// [commit]. Then resolves [package] by the codebase's toolchain, its
+  /// example left unresolved, seeded as the scratch's [ScratchLock] says:
+  /// by the `pubspec.lock` the commit holds, or by none where the codebase
+  /// sets its commit's lock aside, or by the lock its checkout resolves on.
+  /// No checkout of any consumer's is touched.
   ///
   /// Returns [Moved], [NoPackage] where the commit holds no `pubspec.yaml`
   /// at the codebase's root, [Unresolved] with why where the package does
@@ -40,7 +45,7 @@ final class Scratch {
       return MoveFailed(fault.act);
     }
     try {
-      return await _scratches.resolve(_at, _codebase)
+      return await _scratches.resolve(_at, _codebase, _seed)
           ? const Moved()
           : const NoPackage();
     } on StoreFault catch (fault) {
@@ -65,6 +70,10 @@ final class Scratch {
 }
 
 /// The scratch at [at], of [codebase], moved and removed through
-/// [scratches].
-Scratch scratchOf(Scratches scratches, GitCodebase codebase, ScratchPath at) =>
-    ._(scratches, codebase, at);
+/// [scratches], each move's resolve seeded by [seed].
+Scratch scratchOf(
+  Scratches scratches,
+  GitCodebase codebase,
+  ScratchPath at,
+  MoveSeed seed,
+) => ._(scratches, codebase, at, seed);

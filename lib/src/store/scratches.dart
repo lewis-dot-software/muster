@@ -1,13 +1,24 @@
 import 'dart:io';
 
+import '../model/choose_locks.dart';
 import '../model/clone_path.dart';
+import '../model/codebase.dart';
 import '../model/commit.dart';
 import '../model/fetch_outcome.dart';
 import '../model/git_codebase.dart';
+import '../model/kept_lock_path.dart';
+import '../model/lock_choice.dart';
+import '../model/lock_source.dart';
+import '../model/locks_directory.dart';
+import '../model/move_seed.dart';
+import '../model/package.dart';
 import '../model/package_path.dart';
+import '../model/read_at_commit.dart';
+import '../model/repo_path.dart';
 import '../model/scratch_path.dart';
 import '../model/temp_directory.dart';
 import 'add_worktree.dart';
+import 'bytes_if_there.dart';
 import 'cache.dart';
 import 'claims.dart';
 import 'file_act.dart';
@@ -15,6 +26,7 @@ import 'git_on.dart';
 import 'move_worktree.dart';
 import 'remove_directory.dart';
 import 'remove_file.dart';
+import 'run_in_package.dart';
 import 'runner.dart';
 import 'store_fault.dart';
 
@@ -93,15 +105,63 @@ class Scratches {
     await moveWorktree(_runner, scratch, commit);
   }
 
+  /// The package at [codebase]'s root inside the scratch at [scratch], at its
+  /// pin, resolved by its toolchain on the lock its checkout resolves on, its
+  /// example left unresolved: the `pubspec.lock` the pin holds there where
+  /// [codebase]'s lock takes it, else its kept lock in [locks], put in place
+  /// first. Returns that lock's bytes, as the resolve left them.
+  ///
+  /// Throws a [StoreFault] of [Unlocked] where the package has neither lock,
+  /// of [CommandFailed] or [Unstartable] where the toolchain fails, and of
+  /// [StoreFailed] where a file act does.
+  Future<List<int>> resolveAtPin(
+    ScratchPath scratch,
+    GitCodebase codebase,
+    LocksDirectory locks,
+  ) async {
+    final PackagePath package = packageInScratch(scratch, codebase.root);
+    final RepoPath committed = Package.root.fileInRepo(codebase.root, .lock);
+    final KeptLockPath kept = keptLockOf(locks, Git(codebase), .root);
+    final List<int>? keptLock = await bytesIfThere(kept.path);
+    final LockChoice choice = chooseLocks(
+      readAtCommit(codebase.root, codebase.lock, {
+        if (await fileAct(package.lock.path, File(package.lock.path).exists))
+          committed,
+      }),
+      {if (keptLock != null) .root},
+    );
+    switch (choice) {
+      case LocksChosen(:final Map<Package, LockSource> locks):
+        switch (locks[Package.root]!) {
+          case .committed:
+            break;
+          case .kept:
+            await fileAct(
+              package.lock.path,
+              () => File(package.lock.path).writeAsBytes(keptLock!),
+            );
+        }
+      case LockLacking():
+        throw StoreFault(Unlocked(kept));
+    }
+    await runInPackage(_runner, codebase.toolchain.resolve(package), package);
+    return fileAct(package.lock.path, File(package.lock.path).readAsBytes);
+  }
+
   /// The package at [codebase]'s root inside the scratch at [scratch]
-  /// resolved afresh by its toolchain, its example left unresolved, and
-  /// whether a `pubspec.yaml` stood there to resolve. The `pubspec.lock` the
-  /// scratch holds seeds the resolve, but where [codebase] sets its commit's
-  /// lock aside, which is removed first.
+  /// resolved by its toolchain, its example left unresolved, and whether a
+  /// `pubspec.yaml` stood there to resolve. What [seed] names seeds the
+  /// resolve: the `pubspec.lock` the scratch holds, removed first where
+  /// [codebase] sets its commit's lock aside, or the lock its checkout
+  /// resolves on, put in its place.
   ///
   /// Throws a [StoreFault] of [CommandFailed] or [Unstartable] where the
   /// toolchain fails, and of [StoreFailed] where a file act does.
-  Future<bool> resolve(ScratchPath scratch, GitCodebase codebase) async {
+  Future<bool> resolve(
+    ScratchPath scratch,
+    GitCodebase codebase,
+    MoveSeed seed,
+  ) async {
     final PackagePath package = packageInScratch(scratch, codebase.root);
     if (!await fileAct(
       package.pubspec.path,
@@ -109,18 +169,21 @@ class Scratches {
     )) {
       return false;
     }
-    switch (codebase.lock) {
-      case .commit:
-        break;
-      case .kept:
-        await removeFile(package.lock.path);
+    switch (seed) {
+      case CommitSeed():
+        switch (codebase.lock) {
+          case .commit:
+            break;
+          case .kept:
+            await removeFile(package.lock.path);
+        }
+      case CheckoutSeed(:final List<int> lock):
+        await fileAct(
+          package.lock.path,
+          () => File(package.lock.path).writeAsBytes(lock),
+        );
     }
-    // Run in the package, since Flutter's tool writes its `build/` in the
-    // directory it runs in.
-    await _runner.run(
-      codebase.toolchain.lock(package),
-      workingDirectory: package.path,
-    );
+    await runInPackage(_runner, codebase.toolchain.lock(package), package);
     return true;
   }
 

@@ -208,6 +208,12 @@ A scratch moved to a commit of its URL's stands at that commit and comes back:
 
 Test: [test/load/move_properties_test.dart](../test/load/move_properties_test.dart)
 
+### LOA-20: A scratch on its checkout's lock stays on it
+
+A scratch made on its checkout's lock resolves on that lock, by one resolve at each move: at its pin it holds the `pubspec.lock` its checkout holds, and at each commit it moves to it pins each hosted package at that lock's version where the commit's constraints allow it, and else at the newest they allow.
+
+Test: [test/load/scratch_lock_properties_test.dart](../test/load/scratch_lock_properties_test.dart)
+
 ## Manifest
 
 ### MAN-1: A lock writes what is lacking, then nothing

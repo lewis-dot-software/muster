@@ -1,6 +1,6 @@
 ---
 type: knowledge
-aliases: Scratch, Muster.scratch, move, dispose, older commits, replay, worktree
+aliases: Scratch, Muster.scratch, ScratchLock, move, dispose, older commits, replay, worktree
 ---
 
 # Scratches
@@ -9,22 +9,34 @@ A scratch is a worktree of a git codebase's clone in a temporary directory, a te
 
 ## Making one
 
-`Loaded.muster` makes a scratch of any git codebase the load's manifests name, by its `CodebaseName`. `muster.scratch(name)` returns a `Scratching`:
+`Loaded.muster` makes a scratch of any git codebase the load's manifests name, by its `CodebaseName`. `muster.scratch(name, lock: lock)` takes a `ScratchLock`, which chooses the lock its package resolves on:
+
+| `ScratchLock` | Means |
+|---|---|
+| `afresh` | Each commit's own, the default: the scratch is handed out unresolved at its pin, and each move resolves afresh |
+| `checkout` | The lock its codebase's checkout resolves on: the scratch is handed out resolved on that lock at its pin, as its checkout is, and each move resolves seeded by it |
+
+It returns a `Scratching`:
 
 | Case | Means |
 |---|---|
-| `Scratched` | The scratch, `scratch`, a `Scratch` at the codebase's pin |
+| `Scratched` | The scratch, `scratch`, a `Scratch` at the codebase's pin, resolved there where it is made on its checkout's lock |
 | `NotNamed` | No codebase of the load bears `name` |
 | `NotGit` | The codebase `name` is hosted, so it has no commits to move between |
-| `ScratchFailed` | The scratch could not be made, for `failure`, an `ActFailure`, its directory removed, or left in the temporary directory where that removal fails too |
+| `ScratchFailed` | The scratch could not be made, or, made on its checkout's lock, did not resolve on it, for `failure`, an `ActFailure`, or `Unlocked` where that lock is a kept lock not there, its directory removed, or left in the temporary directory where that removal fails too |
 
 The clone is cloned or fetched where it lacks the pin, so a scratch is made whatever the codebase's own outcome was. Another load or scratch acting on the clone is waited on, never acted beside.
 
 ## Using one
 
-`scratch.package` is the `PackagePath` at the codebase's `root` inside the scratch. A scratch is handed out unresolved at its pin, and each move resolves it.
+`scratch.package` is the `PackagePath` at the codebase's `root` inside the scratch.
 
-`scratch.move(commit)` takes it to any `Commit` of its URL's, which `Commit.parse` makes from a full hash and gives null for anything else, fetching the clone first where it lacks the commit. The scratch then holds that commit's tracked files alone: every edit to a tracked file reverted, and every other file removed, ignored ones among them. Its package is then resolved afresh by the codebase's `toolchain`, as `muster lock` resolves one, its example left unresolved. The `pubspec.lock` the commit holds seeds the resolve, unless the codebase's `lock` is `kept`, which sets the commit's lock aside, so that lock is removed first ([locks](locks.md)). The move returns a `Move`:
+`scratch.move(commit)` takes it to any `Commit` of its URL's, which `Commit.parse` makes from a full hash and gives null for anything else, fetching the clone first where it lacks the commit. The scratch then holds that commit's tracked files alone: every edit to a tracked file reverted, and every other file removed, ignored ones among them. Its package is then resolved by the codebase's `toolchain`, its example left unresolved, seeded as its `ScratchLock` says:
+
+- `afresh`: by the `pubspec.lock` the commit holds, as `muster lock` resolves one, unless the codebase's `lock` is `kept`, which sets the commit's lock aside, so that lock is removed first ([locks](locks.md)).
+- `checkout`: by the lock its checkout resolves on, put in the commit's lock's place, so each hosted package stays at that lock's version wherever the commit's constraints allow it, and pub reaches its server only for what the lock does not settle.
+
+The move returns a `Move`:
 
 | Case | Means |
 |---|---|

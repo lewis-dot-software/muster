@@ -7,7 +7,7 @@ sealed class Move {
 }
 
 /// A scratch at the commit it was moved to, holding that commit's tracked
-/// files, its package resolved afresh by its codebase's toolchain.
+/// files, its package resolved by its codebase's toolchain.
 final class Moved extends Move {
   /// The move that brought the scratch to its commit and resolved it.
   const Moved();

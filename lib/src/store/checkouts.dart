@@ -11,7 +11,6 @@ import '../model/choose_locks.dart';
 import '../model/at_commit_files.dart';
 import '../model/clone_path.dart';
 import '../model/codebase.dart';
-import '../model/command.dart';
 import '../model/consumer_root.dart';
 import '../model/content_hash.dart';
 import '../model/choose_hosted_resolve.dart';
@@ -60,6 +59,7 @@ import 'bytes_if_there.dart';
 import 'ran.dart';
 import 'remove_directory.dart';
 import 'remove_file.dart';
+import 'run_in_package.dart';
 import 'runner.dart';
 import 'sdk_versions.dart';
 import 'store_fault.dart';
@@ -293,7 +293,7 @@ class Checkouts {
       // A lock where it resolves would seed the resolve, which starts from
       // none.
       await removeFile(path.lock.path);
-      await _inPackage(codebase.toolchain.lock(path), path);
+      await runInPackage(_runner, codebase.toolchain.lock(path), path);
       final KeptLockPath kept = keptLockOf(locks, codebase, package);
       await _keep(path, kept);
       written.add(kept);
@@ -678,7 +678,7 @@ class Checkouts {
     LockSource source,
   ) async {
     final String lock = package.lock.path;
-    await _inPackage(codebase.toolchain.resolve(package), package);
+    await runInPackage(_runner, codebase.toolchain.resolve(package), package);
     final String config = package.packageConfig.path;
     return (
       source: source,
@@ -688,11 +688,6 @@ class Checkouts {
       ),
     );
   }
-
-  /// [command] run in [package]'s directory, since Flutter's tool writes its
-  /// `build/` in the directory it runs in.
-  Future<Ran> _inPackage(Command command, PackagePath package) =>
-      _runner.run(command, workingDirectory: package.path);
 
   /// The hash of the file at [path], or null where nothing is there.
   Future<ContentHash?> _hash(String path) async =>

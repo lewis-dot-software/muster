@@ -150,3 +150,9 @@ List<String> resolvedIn(
         ]),
       ),
 ];
+
+/// The version of the one package the `pubspec.lock` of [package] pins.
+Future<String> leafIn(PackagePath package) async =>
+    RegExp(r'version: "([^"]+)"')
+        .firstMatch(await File(package.lock.path).readAsString())!
+        .group(1)!;

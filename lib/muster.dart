@@ -18,7 +18,9 @@
 ///
 /// [Loaded.muster] gives a consumer that must move a git codebase off its
 /// pin a [Scratch], a worktree of its own to move, in a temporary directory,
-/// its package resolved by the codebase's toolchain at each [Scratch.move].
+/// its package resolved by the codebase's toolchain at each [Scratch.move],
+/// on each commit's own lock or, where its [ScratchLock] says so, on the
+/// lock its checkout resolves on.
 library;
 
 export 'src/load/load.dart' show Load, Loaded, Refused;
@@ -87,6 +89,7 @@ export 'src/model/pubspec_overrides_path.dart' show PubspecOverridesPath;
 export 'src/model/pubspec_path.dart' show PubspecPath;
 export 'src/model/repo_root.dart' show RepoRoot;
 export 'src/model/resolution.dart' show Resolution;
+export 'src/model/scratch_lock.dart' show ScratchLock;
 export 'src/model/sdk_version.dart' show SdkVersion;
 export 'src/model/toolchain.dart' show Toolchain;
 export 'src/model/wanted.dart' show Wanted;

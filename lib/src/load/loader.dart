@@ -110,11 +110,12 @@ class Loader implements Loads {
         outcomes[codebase.name] = fault.failure;
       }
     }
+    final Map<CodebaseName, ManifestEntry> codebases = .unmodifiable({
+      for (final (:codebase, :manifest) in read.codebases)
+        codebase.name: (codebase: codebase, manifest: read.manifests[manifest]),
+    });
     final Muster muster = musterOf(
-      .unmodifiable(<CodebaseName, Codebase>{
-        for (final (:codebase, manifest: _) in read.codebases)
-          codebase.name: codebase,
-      }),
+      codebases,
       .new(
         read.clones,
         _runner,
@@ -124,17 +125,7 @@ class Loader implements Loads {
         .new(_workingDirectory.resolve(_temp.path), _temp.os),
       ),
     );
-    return Loaded(
-      muster,
-      .unmodifiable(<CodebaseName, ManifestEntry>{
-        for (final (:codebase, :manifest) in read.codebases)
-          codebase.name: (
-            codebase: codebase,
-            manifest: read.manifests[manifest],
-          ),
-      }),
-      .unmodifiable(outcomes),
-    );
+    return Loaded(muster, codebases, .unmodifiable(outcomes));
   }
 
   /// Reads the manifests as [load] does, the working directory the root,
