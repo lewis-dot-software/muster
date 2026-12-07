@@ -5,7 +5,7 @@ on:
     branches: [main, 'batch/**']
   workflow_dispatch:
 
-# A newer push to a branch cancels its older run, since the runner takes one job at a time; each commit to `main` keeps its own.
+# A newer push to a branch cancels its older run, since the runner's slots are few. Each commit to `main` keeps its own.
 concurrency:
   group: check-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: true
@@ -14,8 +14,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     # Flutter's image, since a test of a Flutter codebase starts `flutter`, with the standalone Dart of stable laid over it for muster's own toolchain.
-    # Its digest beside its tag, since the image republishes a tag in place and the runner keeps the copy it pulled first.
-    container: ghcr.io/windaleisle/flutter:3.50.2@sha256:0b14538cffd9da3dad99e5e3ceff921b0c5b8411b47d681a0a905cadfd1ccd0f
+    container: ghcr.io/windaleisle/flutter:3.50.2
     steps:
       - uses: actions/ci/checkout@v0.1.1
         with:
