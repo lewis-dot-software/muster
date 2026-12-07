@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:muster/src/model/clone_path.dart';
 import 'package:muster/src/store/ran.dart';
 import 'package:muster/src/store/runner.dart';
+import 'package:path/path.dart' as p;
 
 import 'loads.dart';
 
@@ -50,3 +51,13 @@ Future<List<String>> scratchesLeft(Directory temp) async {
     await for (final FileSystemEntity entity in scratches.list()) entity.path,
   ];
 }
+
+/// What a read of a moved scratch's files leaves out to read the files its
+/// move held: `.git`, and the `.dart_tool/` and `pubspec.lock` its resolve
+/// writes.
+const List<String> resolveWrites = ['.git', '.dart_tool', 'pubspec.lock'];
+
+/// Whether the package at [package] stands resolved, its package config
+/// written.
+Future<bool> resolvedAt(String package) =>
+    File(p.join(package, '.dart_tool', 'package_config.json')).exists();

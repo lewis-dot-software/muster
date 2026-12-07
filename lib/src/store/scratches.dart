@@ -4,6 +4,7 @@ import '../model/clone_path.dart';
 import '../model/commit.dart';
 import '../model/fetch_outcome.dart';
 import '../model/git_codebase.dart';
+import '../model/package_path.dart';
 import '../model/scratch_path.dart';
 import '../model/temp_directory.dart';
 import 'add_worktree.dart';
@@ -13,16 +14,18 @@ import 'file_act.dart';
 import 'git_on.dart';
 import 'move_worktree.dart';
 import 'remove_directory.dart';
+import 'remove_file.dart';
 import 'runner.dart';
 import 'store_fault.dart';
 
 /// Scratches, each a worktree of a clone in a [Cache] made in a temporary
-/// directory of its own, for a consumer to move as it likes, their git run
-/// by a [Runner] and their acts on a clone held under [Claims].
+/// directory of its own, for a consumer to move as it likes, their git and
+/// toolchains run by a [Runner] and their acts on a clone held under
+/// [Claims].
 class Scratches {
   /// The scratches of the clones in [_cache], each made in a directory of
-  /// its own under [_temp], their git run by [_runner], and every act on a
-  /// clone held under its claim in [_claims].
+  /// its own under [_temp], their git and toolchains run by [_runner], and
+  /// every act on a clone held under its claim in [_claims].
   Scratches(this._cache, this._runner, this._claims, this._temp);
 
   final Cache _cache;
@@ -88,6 +91,37 @@ class Scratches {
   ) async {
     await _holdingClone(codebase, () => _cache.clone(codebase.url, commit));
     await moveWorktree(_runner, scratch, commit);
+  }
+
+  /// The package at [codebase]'s root inside the scratch at [scratch]
+  /// resolved afresh by its toolchain, its example left unresolved, and
+  /// whether a `pubspec.yaml` stood there to resolve. The `pubspec.lock` the
+  /// scratch holds seeds the resolve, but where [codebase] sets its commit's
+  /// lock aside, which is removed first.
+  ///
+  /// Throws a [StoreFault] of [CommandFailed] or [Unstartable] where the
+  /// toolchain fails, and of [StoreFailed] where a file act does.
+  Future<bool> resolve(ScratchPath scratch, GitCodebase codebase) async {
+    final PackagePath package = packageInScratch(scratch, codebase.root);
+    if (!await fileAct(
+      package.pubspec.path,
+      File(package.pubspec.path).exists,
+    )) {
+      return false;
+    }
+    switch (codebase.lock) {
+      case .commit:
+        break;
+      case .kept:
+        await removeFile(package.lock.path);
+    }
+    // Run in the package, since Flutter's tool writes its `build/` in the
+    // directory it runs in.
+    await _runner.run(
+      codebase.toolchain.lock(package),
+      workingDirectory: package.path,
+    );
+    return true;
   }
 
   /// The scratch at [scratch], of [codebase], removed: its directory

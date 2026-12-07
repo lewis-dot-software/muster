@@ -90,7 +90,7 @@ A load holds a checkout's claim from before its survey until it is handed out, a
 
 A second load waits, then finds the checkout standing and hands it out untouched. A load never moves a standing checkout, so no load resets what another is reading.
 
-A consumer never moves its checkout off the pin or edits a tracked file in it, since another test file may be reading it, and never runs its codebase's own tests in it, since a run may rewrite a lock or `package_config.json` the stamp names as it starts, and a load that then finds the checkout no longer standing makes it again, removing what the run made there. One that needs to with a git codebase, such as a replay that resolves older commits one at a time or a run of the codebase's tests, takes `Muster.scratch`: a worktree of the clone at the pin in a temporary directory, its own to move, removed when it is disposed of. A move takes it to any commit by `checkout --force --detach` and `clean -ffdx`, as a checkout is made again, so it holds that commit's tracked files alone, and resolving it is the consumer's own. A disposal deletes its directory and prunes the clone's worktrees, so the clone keeps no record of it. Its failures are values too, as a load's are. A hosted codebase has no scratch, so one that runs a hosted package's tests copies the package outside its checkout first.
+A consumer never moves its checkout off the pin or edits a tracked file in it, since another test file may be reading it, and never runs its codebase's own tests in it, since a run may rewrite a lock or `package_config.json` the stamp names as it starts, and a load that then finds the checkout no longer standing makes it again, removing what the run made there. One that needs to with a git codebase, such as a replay that resolves older commits one at a time or a run of the codebase's tests, takes `Muster.scratch`: a worktree of the clone at the pin in a temporary directory, its own to move, removed when it is disposed of. A move takes it to any commit by `checkout --force --detach` and `clean -ffdx`, as a checkout is made again, so it holds that commit's tracked files alone, then resolves its package afresh by the codebase's toolchain, as `muster lock` does, seeded by the commit's `pubspec.lock` unless the codebase's lock is `kept`. A disposal deletes its directory and prunes the clone's worktrees, so the clone keeps no record of it. Its failures are values too, as a load's are. A hosted codebase has no scratch, so one that runs a hosted package's tests copies the package outside its checkout first.
 
 ## Outcomes
 
@@ -121,7 +121,7 @@ A scratch's acts return their own outcomes, each failure an `ActFailure`: `Comma
 | Act | Gives | Or |
 |---|---|---|
 | `muster.scratch(name)` | `Scratched`, carrying the `Scratch` | `NotNamed` where no codebase of the load bears the name, `NotGit` where a hosted one does, or `ScratchFailed`, its directory removed, or left in the temporary directory where that removal fails too |
-| `scratch.move(commit)` | `Moved` | `MoveFailed`, where a commit is on none of its URL's branches or tags after a fetch among them |
+| `scratch.move(commit)` | `Moved`, its package resolved | `NoPackage` where the commit holds no package at the root, `Unresolved` where its package does not resolve, or `MoveFailed`, where a commit is on none of its URL's branches or tags after a fetch among them |
 | `scratch.dispose()` | `Disposed`, again where it is gone already | `DisposalFailed` |
 
 ## Layers

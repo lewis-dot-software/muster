@@ -224,7 +224,13 @@ void main() {
         }
         expect(await scratch.move(commits[to]), isA<Moved>());
         expect(await headOf(at, runner), commits[to].hash);
-        expect(await filesUnder(at), _commitFiles(to, history[to]));
+        expect(await filesUnder(at, less: resolveWrites), {
+          for (final MapEntry(:key, :value) in _commitFiles(
+            to,
+            history[to],
+          ).entries)
+            if (key != 'pubspec.lock') key: value,
+        });
         for (final String root in roots) {
           expect(await treeUnder(root), before[root], reason: root);
         }

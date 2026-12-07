@@ -48,7 +48,7 @@ ClonePath cloneOf(Directory temp, GitCodebase codebase) =>
 /// none of the variables a cache is taken from where [cached] does not hold,
 /// its working directory the consumer's root, or [root] where one is given,
 /// its processes run by [runner], its claims held under [claims], and its
-/// scratches made in [scratchesIn].
+/// scratches made in [scratches], or in [scratchesIn] where none is given.
 Loader loaderIn(
   Directory temp,
   Runner runner, {
@@ -56,6 +56,7 @@ Loader loaderIn(
   bool cached = true,
   String? root,
   Claims? claims,
+  TempDirectory? scratches,
 }) => .new(
   (
     variables: {
@@ -70,7 +71,7 @@ Loader loaderIn(
   .new(root ?? consumerIn(temp).path, .posix),
   runner,
   claims ?? .new(testLocker),
-  scratchesIn(temp),
+  scratches ?? scratchesIn(temp),
 );
 
 /// The temporary directory a test's load in [temp] makes its scratches in.

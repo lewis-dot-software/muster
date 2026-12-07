@@ -17,7 +17,8 @@
 /// [ManifestEntry] in [Loaded.codebases], its toolchain among it.
 ///
 /// [Loaded.muster] gives a consumer that must move a git codebase off its
-/// pin a [Scratch], a worktree of its own to move, in a temporary directory.
+/// pin a [Scratch], a worktree of its own to move, in a temporary directory,
+/// its package resolved by the codebase's toolchain at each [Scratch.move].
 library;
 
 export 'src/load/load.dart' show Load, Loaded, Refused;
@@ -66,7 +67,8 @@ export 'src/model/load_refusal.dart'
 export 'src/model/lock_path.dart' show LockPath;
 export 'src/model/manifest_entry.dart' show ManifestEntry;
 export 'src/model/manifest_path.dart' show ManifestPath;
-export 'src/model/move.dart' show Move, Moved, MoveFailed;
+export 'src/model/move.dart'
+    show Move, Moved, NoPackage, Unresolved, MoveFailed;
 export 'src/model/os.dart' show Os;
 export 'src/model/outside_path.dart' show OutsidePath;
 export 'src/model/package_config_path.dart' show PackageConfigPath;

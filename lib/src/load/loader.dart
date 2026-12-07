@@ -49,7 +49,8 @@ class Loader implements Loads {
   /// The loader that reads [_environment] and resolves relative paths
   /// against [_workingDirectory], its git and toolchains run by [_runner],
   /// each clone and checkout acted on under its claim in [_claims], and the
-  /// scratches of what it loads made under [_temp].
+  /// scratches of what it loads made under [_temp], read against
+  /// [_workingDirectory] where it is relative.
   Loader(
     this._environment,
     this._workingDirectory,
@@ -114,7 +115,14 @@ class Loader implements Loads {
         for (final (:codebase, manifest: _) in read.codebases)
           codebase.name: codebase,
       }),
-      .new(read.clones, _runner, _claims, _temp),
+      .new(
+        read.clones,
+        _runner,
+        _claims,
+        // Every scratch's path is absolute, so a toolchain run inside it
+        // reads it as the directory it is.
+        .new(_workingDirectory.resolve(_temp.path), _temp.os),
+      ),
     );
     return Loaded(
       muster,

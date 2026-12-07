@@ -11,9 +11,11 @@ import 'package:test/test.dart';
 import '../support/chmod.dart';
 import '../support/files_under.dart';
 import '../support/git.dart';
+import '../support/hosted.dart';
 import '../support/loads.dart';
 import '../support/locker.dart';
 import '../support/origin.dart';
+import '../support/package_server.dart';
 import '../support/packages.dart';
 import '../support/scratches.dart';
 import '../support/skipped_unless_modes_deny.dart';
@@ -80,10 +82,11 @@ void main() {
     final Scratch scratch = await scratchOf(muster, 'app');
     for (final int i in [0, 1, 0]) {
       expect(await scratch.move(commits[i]), isA<Moved>());
-      expect(await filesUnder(scratch.package.path), {
-        ...packageFiles('app'),
+      expect(await filesUnder(scratch.package.path, less: resolveWrites), {
+        ...packageFiles('app', locked: false),
         'only$i.txt': 'commit $i\n',
       });
+      expect(await resolvedAt(scratch.package.path), isTrue);
       expect(await headOf(scratch.package.path, runner), commits[i].hash);
       expect(await filesUnder(checkoutAt(temp, 'app')), checkout);
       expect(await headOf(checkoutAt(temp, 'app'), runner), app.commit.hash);
@@ -112,6 +115,29 @@ void main() {
     });
   });
 
+  test('a scratch under a relative temporary directory is made under the '
+      'working directory, and its move resolves', () async {
+    final (GitCodebase app, List<Commit> commits) = await history();
+    await writeManifest(atRoot(temp), [app]);
+    final Muster muster = switch (await loaderIn(
+      temp,
+      runner,
+      root: temp.path,
+      scratches: .new('relative', .posix),
+    ).load(named: [atRoot(temp)])) {
+      Loaded(:final Muster muster) => muster,
+      Refused(:final LoadRefusal reason) => fail('refused: $reason'),
+    };
+    final Scratch scratch = await scratchOf(muster, 'app');
+    expect(
+      p.isWithin(p.join(temp.path, 'relative'), scratch.package.path),
+      isTrue,
+    );
+    expect(await scratch.move(commits[0]), isA<Moved>());
+    expect(await resolvedAt(scratch.package.path), isTrue);
+    expect(await scratch.dispose(), isA<Disposed>());
+  });
+
   test('two scratches of one codebase each move apart', () async {
     final (GitCodebase app, List<Commit> commits) = await history();
     final Muster muster = await loaded([app]);
@@ -132,11 +158,11 @@ void main() {
     await File(p.join(at, 'stray.txt')).writeAsString('stray\n');
     await File(p.join(at, '.dart_tool', 'out')).create(recursive: true);
     expect(await scratch.move(commits[1]), isA<Moved>());
-    expect(await filesUnder(at), {
-      ...packageFiles('app'),
+    expect(await filesUnder(at, less: resolveWrites), {
+      ...packageFiles('app', locked: false),
       'only1.txt': 'commit 1\n',
     });
-    expect(await Directory(p.join(at, '.dart_tool')).exists(), isFalse);
+    expect(await File(p.join(at, '.dart_tool', 'out')).exists(), isFalse);
   });
 
   test('a move to a commit the clone lacks fetches it first', () async {
@@ -145,9 +171,52 @@ void main() {
     final Scratch scratch = await scratchOf(muster, 'app');
     final Commit later = await origin.commit(commits.last, {'later.txt': ''});
     await origin.ref('refs/heads/later', later);
-    expect(await scratch.move(later), isA<Moved>());
+    expect(await scratch.move(later), isA<NoPackage>());
     expect(await filesUnder(scratch.package.path), {'later.txt': ''});
   });
+
+  for (final GitLock lock in GitLock.values) {
+    // The commit's lock pins `leaf` at 1.0.0, and 1.1.0 is served too, so
+    // the version resolved says whether that lock seeded the resolve.
+    final (String version, String how) = switch (lock) {
+      .commit => ('1.0.0', "seeded by its commit's lock"),
+      .kept => ('1.1.0', "its commit's lock set aside"),
+    };
+    test('a move resolves the package of a codebase whose lock is '
+        '`${lock.word}` to $version, $how', () async {
+      final PackageServer server = await .start();
+      try {
+        serveLeaf(server, 'leaf', '1.0.0');
+        serveLeaf(server, 'leaf', '1.1.0');
+        final SpyRunner pub = .new({
+          ...hermetic(temp),
+          ...pubVariables(temp, server),
+        });
+        final Commit commit = await origin.commit(null, {
+          'pubspec.yaml': hostedPubspec(
+            'app',
+            '1.0.0',
+            dependencies: {'leaf': '^1.0.0'},
+          ),
+          'pubspec.lock': servedLock('leaf', '1.0.0', server),
+        });
+        await origin.ref('refs/heads/main', commit);
+        final Muster muster = await loaded([
+          codebaseOf(origin, commit, lock: lock),
+        ], by: pub);
+        final Scratch scratch = await scratchOf(muster, 'app');
+        expect(await scratch.move(commit), isA<Moved>());
+        expect(await resolvedAt(scratch.package.path), isTrue);
+        expect(
+          await File(scratch.package.lock.path).readAsString(),
+          contains('version: "$version"'),
+        );
+        expect(await scratch.dispose(), isA<Disposed>());
+      } finally {
+        await server.close();
+      }
+    });
+  }
 
   test('a move to a commit on none of its branches or tags fails as '
       'PinMissing, the scratch where it was', () async {

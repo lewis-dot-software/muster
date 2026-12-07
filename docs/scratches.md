@@ -22,16 +22,18 @@ The clone is cloned or fetched where it lacks the pin, so a scratch is made what
 
 ## Using one
 
-`scratch.package` is the `PackagePath` at the codebase's `root` inside the scratch. A scratch is handed out unresolved, and resolving it at a commit is the test's own work.
+`scratch.package` is the `PackagePath` at the codebase's `root` inside the scratch. A scratch is handed out unresolved at its pin, and each move resolves it.
 
-`scratch.move(commit)` takes it to any `Commit` of its URL's, which `Commit.parse` makes from a full hash and gives null for anything else, fetching the clone first where it lacks the commit, and returns a `Move`:
+`scratch.move(commit)` takes it to any `Commit` of its URL's, which `Commit.parse` makes from a full hash and gives null for anything else, fetching the clone first where it lacks the commit. The scratch then holds that commit's tracked files alone: every edit to a tracked file reverted, and every other file removed, ignored ones among them. Its package is then resolved afresh by the codebase's `toolchain`, as `muster lock` resolves one, its example left unresolved. The `pubspec.lock` the commit holds seeds the resolve, unless the codebase's `lock` is `kept`, which sets the commit's lock aside, so that lock is removed first ([locks](locks.md)). The move returns a `Move`:
 
 | Case | Means |
 |---|---|
-| `Moved` | The scratch holds that commit's tracked files alone: every edit to a tracked file reverted, and every other file removed, ignored ones among them |
+| `Moved` | The scratch is at the commit, its package resolved |
+| `NoPackage` | The scratch is at the commit, which holds no `pubspec.yaml` at the codebase's `root`, so nothing is resolved |
+| `Unresolved` | The scratch is at the commit, but its package did not resolve, for `failure`, an `ActFailure`, such as the toolchain's `CommandFailed` |
 | `MoveFailed` | The move failed for `failure`, an `ActFailure`, the scratch left where the failure left it |
 
-No checkout is touched by a move.
+A resolve that fails at an older commit is an outcome, never a skip, so a replay reads `Unresolved` as that commit's own result. No checkout is touched by a move.
 
 ## Disposing of one
 

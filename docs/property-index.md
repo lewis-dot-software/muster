@@ -198,6 +198,16 @@ A load hands back each codebase's entry as its manifest names it, beside the man
 
 Test: [test/load/load_properties_test.dart](../test/load/load_properties_test.dart)
 
+### LOA-19: A moved scratch is resolved, or says why
+
+A scratch moved to a commit of its URL's stands at that commit and comes back:
+
+- `Moved`, its package resolved, where the commit holds a package that resolves.
+- `NoPackage`, nothing resolved, where the commit holds no `pubspec.yaml` at its codebase's root.
+- Or `Unresolved` for its toolchain's failure, nothing resolved, where its package does not resolve.
+
+Test: [test/load/move_properties_test.dart](../test/load/move_properties_test.dart)
+
 ## Manifest
 
 ### MAN-1: A lock writes what is lacking, then nothing

@@ -25,15 +25,26 @@ final class Scratch {
   /// Moves the scratch to [commit], holding that commit's tracked files
   /// alone: every tracked file's edit reverted and every other file removed,
   /// ignored ones among them, the clone fetched first where it lacks
-  /// [commit]. No checkout of any consumer's is touched.
+  /// [commit]. Then resolves [package] afresh by the codebase's toolchain,
+  /// its example left unresolved, on the `pubspec.lock` the commit holds as
+  /// a start, or on none where the codebase sets its commit's lock aside. No
+  /// checkout of any consumer's is touched.
   ///
-  /// Returns [Moved], or [MoveFailed] with why. Nothing throws but a bug.
+  /// Returns [Moved], [NoPackage] where the commit holds no `pubspec.yaml`
+  /// at the codebase's root, [Unresolved] with why where the package does
+  /// not resolve, or [MoveFailed] with why. Nothing throws but a bug.
   Future<Move> move(Commit commit) async {
     try {
       await _scratches.move(_at, _codebase, commit);
-      return const Moved();
     } on StoreFault catch (fault) {
       return MoveFailed(fault.act);
+    }
+    try {
+      return await _scratches.resolve(_at, _codebase)
+          ? const Moved()
+          : const NoPackage();
+    } on StoreFault catch (fault) {
+      return Unresolved(fault.act);
     }
   }
 
