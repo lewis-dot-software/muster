@@ -33,7 +33,7 @@ The clone is cloned or fetched where it lacks the pin, so a scratch is made what
 
 `scratch.move(commit)` takes it to any `Commit` of its URL's, which `Commit.parse` makes from a full hash and gives null for anything else, fetching the clone first where it lacks the commit. The scratch then holds that commit's tracked files alone: every edit to a tracked file reverted, and every other file removed, ignored ones among them. Its package is then resolved by the codebase's `toolchain`, its example left unresolved, seeded as its `ScratchLock` says:
 
-- `afresh`: by the `pubspec.lock` the commit holds, as `muster lock` resolves one, unless the codebase's `lock` is `kept`, which sets the commit's lock aside, so that lock is removed first ([locks](locks.md)).
+- `afresh`: by the `pubspec.lock` the commit holds, unless the codebase's `lock` is `kept`, which sets the commit's lock aside, so that lock is removed first ([locks](locks.md)).
 - `checkout`: by the lock its checkout resolves on, put in the commit's lock's place, so each hosted package stays at that lock's version wherever the commit's constraints allow it, and pub reaches its server only for what the lock does not settle.
 
 The move returns a `Move`:
