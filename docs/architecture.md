@@ -121,7 +121,7 @@ A scratch's acts return their own outcomes, each failure an `ActFailure`: `Comma
 | Act | Gives | Or |
 |---|---|---|
 | `muster.scratch(name, lock: lock)` | `Scratched`, carrying the `Scratch`, resolved at its pin where `lock` is `checkout` | `NotNamed` where no codebase of the load bears the name, `NotGit` where a hosted one does, or `ScratchFailed`, its directory removed, or left in the temporary directory where that removal fails too |
-| `scratch.move(commit)` | `Moved`, its package resolved | `NoPackage` where the commit holds no package at the root, `Unresolved` where its package does not resolve, or `MoveFailed`, where a commit is on none of its URL's branches or tags after a fetch among them |
+| `scratch.move(commit)` | `Moved`, its package resolved | `NoPackage` where the commit holds no package at the root, `Unresolved` where its toolchain fails on the commit's own packages, `HostFailed` where a host fails its resolve, or `MoveFailed`, where a commit is on none of its URL's branches or tags after a fetch or its toolchain does not start among them |
 | `scratch.dispose()` | `Disposed`, again where it is gone already | `DisposalFailed` |
 
 ## Layers

@@ -43,12 +43,21 @@ class PackageServer {
     );
   }
 
+  /// Answers pub's listing of the package [name] with a body that is no
+  /// JSON, as a host gives that pub cannot read.
+  void garble(String name) => _garbled.add(name);
+
+  /// The packages whose listing is answered with a body that is no JSON.
+  final Set<String> _garbled = {};
+
   /// Stops the server.
   Future<void> close() => _server.close(force: true);
 
   Future<void> _answer(HttpRequest request) async {
     final HttpResponse response = request.response;
     switch (request.uri.pathSegments) {
+      case ['api', 'packages', final String name] when _garbled.contains(name):
+        response.write('no listing');
       case ['api', 'packages', final String name]
           when _packages.containsKey(name):
         response.headers.contentType = .new('application', 'vnd.pub.v2+json');

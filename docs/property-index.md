@@ -204,7 +204,7 @@ A scratch moved to a commit of its URL's stands at that commit and comes back:
 
 - `Moved`, its package resolved, where the commit holds a package that resolves.
 - `NoPackage`, nothing resolved, where the commit holds no `pubspec.yaml` at its codebase's root.
-- Or `Unresolved` for its toolchain's failure, nothing resolved, where its package does not resolve.
+- Or `Unresolved` for its toolchain's failure, nothing resolved, where the commit's own packages do not resolve.
 
 Test: [test/load/move_properties_test.dart](../test/load/move_properties_test.dart)
 

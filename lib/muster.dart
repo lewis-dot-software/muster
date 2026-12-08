@@ -70,7 +70,7 @@ export 'src/model/lock_path.dart' show LockPath;
 export 'src/model/manifest_entry.dart' show ManifestEntry;
 export 'src/model/manifest_path.dart' show ManifestPath;
 export 'src/model/move.dart'
-    show Move, Moved, NoPackage, Unresolved, MoveFailed;
+    show Move, Moved, NoPackage, Unresolved, HostFailed, MoveFailed;
 export 'src/model/os.dart' show Os;
 export 'src/model/outside_path.dart' show OutsidePath;
 export 'src/model/package_config_path.dart' show PackageConfigPath;

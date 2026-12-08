@@ -1,6 +1,8 @@
 import '../model/commit.dart';
 import '../model/disposal.dart';
+import '../model/fetch_outcome.dart';
 import '../model/git_codebase.dart';
+import '../model/host_failure_line.dart';
 import '../model/move.dart';
 import '../model/move_seed.dart';
 import '../model/package_path.dart';
@@ -36,8 +38,10 @@ final class Scratch {
   /// No checkout of any consumer's is touched.
   ///
   /// Returns [Moved], [NoPackage] where the commit holds no `pubspec.yaml`
-  /// at the codebase's root, [Unresolved] with why where the package does
-  /// not resolve, or [MoveFailed] with why. Nothing throws but a bug.
+  /// at the codebase's root, [Unresolved] with why where the toolchain
+  /// fails on the commit's own packages, [HostFailed] with why where a host
+  /// failed the resolve, or [MoveFailed] with why where the move or the
+  /// resolve could not run. Nothing throws but a bug.
   Future<Move> move(Commit commit) async {
     try {
       await _scratches.move(_at, _codebase, commit);
@@ -49,7 +53,15 @@ final class Scratch {
           ? const Moved()
           : const NoPackage();
     } on StoreFault catch (fault) {
-      return Unresolved(fault.act);
+      return switch (fault.act) {
+        final CommandFailed failed => switch (hostFailureLine(failed.stderr)) {
+          final String line => HostFailed(failed, line),
+          null => Unresolved(failed),
+        },
+        final ActFailure failure &&
+            (Unstartable() || StoreFailed() || PinMissing()) =>
+          MoveFailed(failure),
+      };
     }
   }
 

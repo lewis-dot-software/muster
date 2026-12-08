@@ -45,8 +45,8 @@ void main() {
     'and comes back: `Moved`, its package resolved, where the commit holds a '
     'package that resolves, `NoPackage`, nothing resolved, where the commit '
     "holds no `pubspec.yaml` at its codebase's root, or `Unresolved` for its "
-    "toolchain's failure, nothing resolved, where its package does not "
-    'resolve.',
+    "toolchain's failure, nothing resolved, where the commit's own packages "
+    'do not resolve.',
     (Draw draw) async {
       final String root = draw(.element(['.', 'packages/app']), label: 'root');
       final List<_Held> history = draw(
@@ -97,13 +97,9 @@ void main() {
                 expect(
                   move,
                   isA<Unresolved>().having(
-                    (Unresolved u) => u.failure,
-                    'failure',
-                    isA<CommandFailed>().having(
-                      (CommandFailed c) => c.command.executable,
-                      'executable',
-                      Executable.dart,
-                    ),
+                    (Unresolved u) => u.failure.command.executable,
+                    'executable',
+                    Executable.dart,
                   ),
                 );
             }

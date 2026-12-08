@@ -190,36 +190,33 @@ void main() {
     test('a move resolves the package of a codebase whose lock is '
         '`${lock.word}` to $version, $how', () async {
       final PackageServer server = await .start();
-      try {
-        serveLeaf(server, 'leaf', '1.0.0');
-        serveLeaf(server, 'leaf', '1.1.0');
-        final SpyRunner pub = .new({
-          ...hermetic(temp),
-          ...pubVariables(temp, server),
-        });
-        final Commit commit = await origin.commit(null, {
-          'pubspec.yaml': hostedPubspec(
-            'app',
-            '1.0.0',
-            dependencies: {'leaf': '^1.0.0'},
-          ),
-          'pubspec.lock': servedLock('leaf', '1.0.0', server),
-        });
-        await origin.ref('refs/heads/main', commit);
-        final Muster muster = await loaded([
-          codebaseOf(origin, commit, lock: lock),
-        ], by: pub);
-        final Scratch scratch = await scratchOf(muster, 'app');
-        expect(await scratch.move(commit), isA<Moved>());
-        expect(await resolvedAt(scratch.package.path), isTrue);
-        expect(
-          await File(scratch.package.lock.path).readAsString(),
-          contains('version: "$version"'),
-        );
-        expect(await scratch.dispose(), isA<Disposed>());
-      } finally {
-        await server.close();
-      }
+      addTearDown(server.close);
+      serveLeaf(server, 'leaf', '1.0.0');
+      serveLeaf(server, 'leaf', '1.1.0');
+      final SpyRunner pub = .new({
+        ...hermetic(temp),
+        ...pubVariables(temp, server),
+      });
+      final Commit commit = await origin.commit(null, {
+        'pubspec.yaml': hostedPubspec(
+          'app',
+          '1.0.0',
+          dependencies: {'leaf': '^1.0.0'},
+        ),
+        'pubspec.lock': servedLock('leaf', '1.0.0', server),
+      });
+      await origin.ref('refs/heads/main', commit);
+      final Muster muster = await loaded([
+        codebaseOf(origin, commit, lock: lock),
+      ], by: pub);
+      final Scratch scratch = await scratchOf(muster, 'app');
+      expect(await scratch.move(commit), isA<Moved>());
+      expect(await resolvedAt(scratch.package.path), isTrue);
+      expect(
+        await File(scratch.package.lock.path).readAsString(),
+        contains('version: "$version"'),
+      );
+      expect(await scratch.dispose(), isA<Disposed>());
     });
   }
 
@@ -246,6 +243,136 @@ void main() {
     expect(resolvedBy(), [Executable.flutter]);
     expect(await scratch.dispose(), isA<Disposed>());
   }, skip: flutterSkipped);
+
+  test('a move whose resolve a host fails is HostFailed, naming the line '
+      'pub wrote, the scratch at the commit', () async {
+    final PackageServer server = await .start();
+    addTearDown(server.close);
+    server.garble('leaf');
+    final SpyRunner pub = .new({
+      ...hermetic(temp),
+      ...pubVariables(temp, server),
+    });
+    final (GitCodebase app, _) = await history();
+    final Commit hosting = await origin.commit(app.commit, {
+      'pubspec.yaml': hostedPubspec(
+        'app',
+        '1.0.0',
+        dependencies: {'leaf': '^1.0.0'},
+      ),
+    });
+    await origin.ref('refs/heads/main', hosting);
+    final Muster muster = await loaded([app], by: pub);
+    final Scratch scratch = await scratchOf(muster, 'app');
+    expect(
+      await scratch.move(hosting),
+      isA<HostFailed>()
+          .having(
+            (HostFailed h) => h.line,
+            'line',
+            allOf(
+              contains('Got badly formatted response'),
+              contains(server.url),
+            ),
+          )
+          .having(
+            (HostFailed h) => h.failure.command.executable,
+            'executable',
+            Executable.dart,
+          ),
+    );
+    expect(await headOf(scratch.package.path, runner), hosting.hash);
+    expect(await resolvedAt(scratch.package.path), isFalse);
+    expect(await scratch.dispose(), isA<Disposed>());
+  });
+
+  test('a move whose git dependency\'s host refuses its connection is '
+      'HostFailed, naming the line git wrote', () async {
+    final ServerSocket server = await .bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(server.close);
+    final Socket client = await .connect(
+      InternetAddress.loopbackIPv4,
+      server.port,
+    );
+    addTearDown(client.destroy);
+    // The client's own port, which nothing listens on and its connection
+    // holds, so every other connection to it is refused.
+    final int port = client.port;
+    final SpyRunner pub = .new({
+      ...hermetic(temp),
+      'PUB_CACHE': p.join(temp.path, 'pub-cache'),
+      'GIT_TERMINAL_PROMPT': '0',
+    });
+    final (GitCodebase app, _) = await history();
+    final Commit hosting = await origin.commit(app.commit, {
+      'pubspec.yaml':
+          '${pubspecOf('app')}dependencies:\n'
+          '  leaf:\n'
+          '    git: http://127.0.0.1:$port/leaf.git\n',
+    });
+    await origin.ref('refs/heads/main', hosting);
+    final Muster muster = await loaded([app], by: pub);
+    final Scratch scratch = await scratchOf(muster, 'app');
+    expect(
+      await scratch.move(hosting),
+      isA<HostFailed>().having(
+        (HostFailed h) => h.line,
+        'line',
+        contains('127.0.0.1:$port/leaf.git'),
+      ),
+    );
+    expect(await headOf(scratch.package.path, runner), hosting.hash);
+    expect(await scratch.dispose(), isA<Disposed>());
+  });
+
+  test('a move whose resolve cannot start its toolchain is MoveFailed for '
+      'Unstartable, the scratch at the commit', () async {
+    final (GitCodebase app, List<Commit> commits) = await history();
+    final Muster muster = await loaded([app]);
+    final Scratch scratch = await scratchOf(muster, 'app');
+    runner.before = (Command command) async {
+      if (command.executable == .dart) {
+        throw const StoreFault(Unstartable(.dart));
+      }
+    };
+    expect(
+      await scratch.move(commits.first),
+      isA<MoveFailed>().having(
+        (MoveFailed m) => m.failure,
+        'failure',
+        isA<Unstartable>().having(
+          (Unstartable u) => u.executable,
+          'executable',
+          Executable.dart,
+        ),
+      ),
+    );
+    expect(await headOf(scratch.package.path, runner), commits.first.hash);
+    expect(await scratch.dispose(), isA<Disposed>());
+  });
+
+  test('a move whose resolve cannot write its seed lock is MoveFailed for '
+      'StoreFailed, the scratch at the commit', () async {
+    final (GitCodebase app, List<Commit> commits) = await history();
+    // A directory where the checkout's lock is written, so the write fails.
+    final Commit blocked = await origin.commit(commits.last, {
+      ...packageFiles('app', locked: false),
+      'pubspec.lock/kept.txt': '',
+    });
+    await origin.ref('refs/heads/main', blocked);
+    final Muster muster = await loaded([app]);
+    final Scratch scratch = await scratchOf(muster, 'app', lock: .checkout);
+    expect(
+      await scratch.move(blocked),
+      isA<MoveFailed>().having(
+        (MoveFailed m) => m.failure,
+        'failure',
+        isA<StoreFailed>(),
+      ),
+    );
+    expect(await headOf(scratch.package.path, runner), blocked.hash);
+    expect(await scratch.dispose(), isA<Disposed>());
+  });
 
   test('a move to a commit on none of its branches or tags fails as '
       'PinMissing, the scratch where it was', () async {
