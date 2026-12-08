@@ -30,10 +30,28 @@ class Cache {
 
   final Claims _claims;
 
-  /// The clone of [url], holding [pin]: cloned where the cache has none, then
-  /// fetched, every branch and tag, only where it lacks [pin], each ref the
-  /// URL no longer has pruned, so a branch deleted there never blocks one
-  /// named under it. Its caller holds the claim on [url]'s clone.
+  /// The clone of [url], holding [pin] as [reaching] brings it, and keeping
+  /// it by a ref of its own, `refs/muster/pins/<hash>`, which no fetch
+  /// prunes, so git's collection keeps [pin] after the URL drops it. Its
+  /// caller holds the claim on [url]'s clone.
+  ///
+  /// Throws a [StoreFault] as [reaching] does, and of [CommandFailed] or
+  /// [Unstartable] where git fails to write the ref.
+  Future<ClonePath> clone(GitUrl url, Commit pin) async {
+    final ClonePath clone = await reaching(url, pin);
+    await _runner.run(
+      gitOn(clone, ['update-ref', 'refs/muster/pins/${pin.hash}', pin.hash]),
+    );
+    return clone;
+  }
+
+  /// The clone of [url], holding [commit]: cloned where the cache has none,
+  /// then fetched, every branch and tag, only where it lacks [commit], each
+  /// ref the URL no longer has pruned, so a branch deleted there never blocks
+  /// one named under it. It keeps no ref of its own for [commit], so the
+  /// clone holds it only while a branch, a tag, a worktree or a pin reaches
+  /// it, or until git collects it. Its caller holds the claim on [url]'s
+  /// clone.
   ///
   /// A new clone is made in a temporary clone its make alone names and moved
   /// into place, and a git that a make cut short left running empties no
@@ -49,14 +67,14 @@ class Cache {
   /// held, a make's in flight, is left to it, and never waited on.
   ///
   /// Throws a [StoreFault] of [PinMissing] where the fetch leaves the clone
-  /// lacking [pin], of [CommandFailed] or [Unstartable] where git fails, and
+  /// lacking [commit], of [CommandFailed] or [Unstartable] where git fails, and
   /// of [StoreFailed] where a file act does, a removal or a claim's among
   /// them.
-  Future<ClonePath> clone(GitUrl url, Commit pin) async {
+  Future<ClonePath> reaching(GitUrl url, Commit commit) async {
     final ClonePath clone = .of(directory, url);
     await _sweep(clone);
     CloneState state = await fileAct(clone.path, Directory(clone.path).exists)
-        ? await _state(clone, pin)
+        ? await _state(clone, commit)
         : .missing;
     bool fetched = false;
     // Only the first read can find the clone missing, so the loop clones and
@@ -73,9 +91,9 @@ class Cache {
         case .use:
           return clone;
         case .pinMissing:
-          throw StoreFault(PinMissing(url, pin));
+          throw StoreFault(PinMissing(url, commit));
       }
-      state = await _state(clone, pin);
+      state = await _state(clone, commit);
     }
   }
 

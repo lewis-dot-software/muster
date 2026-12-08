@@ -28,7 +28,7 @@ No process muster starts asks anything. Git's terminal prompt is off unless the 
 
 ## The cache and the checkouts
 
-Deleting `.dart_tool/muster/` or the cache is always safe while no load runs, and costs one fetch. Loads in isolates of one `dart test` and in separate processes, `flutter test`'s among them, wait on one another for a clone or a checkout, so test files run in parallel share both safely.
+Deleting `.dart_tool/muster/` or the cache is safe while no load runs, and costs one fetch. A pin its URL no longer reaches, as after a force-push, is kept by the cache alone, so a load at it after the cache is deleted fails as `PinMissing`. Loads in isolates of one `dart test` and in separate processes, `flutter test`'s among them, wait on one another for a clone or a checkout, so test files run in parallel share both safely.
 
 ## Platforms
 

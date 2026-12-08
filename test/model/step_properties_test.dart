@@ -40,7 +40,7 @@ void main() {
   property(
     'STO-23: Each of these holds of a clone: one that is missing is cloned, '
     "one that lacks the pin's commit is fetched once, one that holds it is "
-    'left untouched, and one that still lacks it after its fetch is '
+    'neither cloned nor fetched, and one that still lacks it after its fetch is '
     '`PinMissing`.',
     (Draw draw) {
       final CloneState first = draw(

@@ -101,7 +101,7 @@ class Scratches {
     GitCodebase codebase,
     Commit commit,
   ) async {
-    await _holdingClone(codebase, () => _cache.clone(codebase.url, commit));
+    await _holdingClone(codebase, () => _cache.reaching(codebase.url, commit));
     await moveWorktree(_runner, scratch, commit);
   }
 

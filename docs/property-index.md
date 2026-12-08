@@ -669,7 +669,7 @@ Each of these holds of a clone:
 
 - One that is missing is cloned.
 - One that lacks the pin's commit is fetched once.
-- One that holds it is left untouched.
+- One that holds it is neither cloned nor fetched.
 - And one that still lacks it after its fetch is `PinMissing`.
 
 Test: [test/model/step_properties_test.dart](../test/model/step_properties_test.dart)
