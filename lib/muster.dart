@@ -24,6 +24,10 @@
 /// [History] instead, read from its clone with git run as the load runs it:
 /// the commits up to its pin, a commit's parents, the commits that touch
 /// given paths, and the paths two commits differ in.
+///
+/// [LoadInTest] gives a test a codebase's package from a [Load], or a
+/// scratch of one disposed of when the test ends, the test failing on every
+/// other outcome.
 library;
 
 export 'src/load/history.dart' show History;
@@ -35,6 +39,7 @@ export 'src/load/history_outcome.dart'
         HistoryNotGit,
         HistoryFailed;
 export 'src/load/load.dart' show Load, Loaded, Refused;
+export 'src/load/load_in_test.dart' show LoadInTest;
 export 'src/load/muster.dart' show Muster;
 export 'src/load/scratch.dart' show Scratch;
 export 'src/load/scratch_outcome.dart'

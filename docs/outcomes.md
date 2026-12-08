@@ -1,6 +1,6 @@
 ---
 type: knowledge
-aliases: Load, Loaded, FetchOutcome, Fetched, failures, Example, PackagePath, sealed outcomes
+aliases: Load, Loaded, FetchOutcome, Fetched, failures, Example, PackagePath, sealed outcomes, LoadInTest, fetchedPackage
 ---
 
 # Outcomes
@@ -32,6 +32,30 @@ Every case but `Fetched` is a `FetchFailure`. All but `Unlocked` are an `ActFail
 Each failure reads as one line naming what it carries, so a test's `fail('${name.name}: $failure')` says why. A command's line names its exit code and each stream it wrote more than white space to, and any text in a line that would break it is quoted as a JSON string with each such character escaped.
 
 A `Command` is a record of its `executable` and its `arguments`. A `CodebaseName` reads back as its `name`, a `GitUrl` as its `url`, a `Commit` as its `hash`, and an `SdkVersion` is the version as its toolchain prints it: the Dart SDK's for `dart`, and the Flutter framework's for `flutter`.
+
+## In a test
+
+`LoadInTest`, an extension on `Load`, gives a test a codebase's package with no switch of its own. `load.fetchedPackage(name)` is the `PackagePath` of the codebase `name`'s `Fetched` outcome, and fails the test on every other outcome, each in a line:
+
+| Outcome | Line |
+|---|---|
+| `Refused` | `The load refused: <reason>` |
+| No codebase of the load bears `name` | `<name>: no codebase of the load bears it` |
+| A `FetchFailure` | `<name>: <failure>` |
+
+So one load at the top of `main` serves a test per codebase, each failing apart:
+
+```dart
+Future<void> main() async {
+  final Load load = await Muster.load();
+  test('equatable loads', () {
+    final PackagePath package = load.fetchedPackage(.parse('equatable')!);
+    // Hand package.path to the tool under test.
+  });
+}
+```
+
+`LoadInTest` makes a scratch for a test as well ([scratches](scratches.md)).
 
 ## The package
 

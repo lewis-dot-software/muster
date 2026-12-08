@@ -8,6 +8,7 @@ import 'package:test/test.dart';
 import '../support/git.dart';
 import '../support/loads.dart';
 import '../support/markdown.dart';
+import '../support/reported.dart';
 import '../support/write_file.dart';
 
 /// The git source of muster's dependency in an install block, which a
@@ -26,29 +27,6 @@ List<String> _blocks(String markdown, String language) => [
 /// The text of the file at [segments] under muster's root.
 Future<String> _read(List<String> segments) async =>
     File(p.joinAll([await musterRoot(), ...segments])).readAsString();
-
-/// An event of `dart test`'s JSON reporter, by its type.
-enum _Event {
-  /// A test's failure, its message under `error`.
-  error('error'),
-
-  /// A test's print, its text under `message`.
-  print('message');
-
-  const _Event(this.field);
-
-  /// The key the event's text sits under.
-  final String field;
-}
-
-/// The text of each [event] a `dart test --reporter json` [run] reported,
-/// in order.
-List<String> _reported(ProcessResult run, _Event event) => [
-  for (final String line in LineSplitter.split(run.stdout as String))
-    if (jsonDecode(line) case final Map<String, Object?> json
-        when json['type'] == event.name)
-      json[event.field]! as String,
-];
 
 void main() {
   group('The quickstart', () {
@@ -166,7 +144,7 @@ void main() {
           'json',
         ]);
         expect(refused.exitCode, isNot(0));
-        expect(_reported(refused, .error), [
+        expect(reported(refused, .error), [
           'The load refused: no manifest: none named, no muster.yaml at '
               '${await Directory(package).resolveSymbolicLinks()}, and none '
               'in MUSTER_MANIFESTS',
@@ -179,7 +157,7 @@ void main() {
 
         final ProcessResult first = await dart(['test', '--reporter', 'json']);
         expect(first.exitCode, isNot(0));
-        expect(_reported(first, .error).map(masked), [texts[0]]);
+        expect(reported(first, .error).map(masked), [texts[0]]);
 
         expect(_blocks(quickstart, 'sh').single.trim(), 'dart run muster lock');
         final ProcessResult lock = await dart(['run', 'muster', 'lock']);
@@ -202,7 +180,7 @@ void main() {
 
         final ProcessResult again = await dart(['test', '--reporter', 'json']);
         expect(again.exitCode, 0, reason: '${again.stdout}${again.stderr}');
-        expect(_reported(again, .print).map(masked).join('\n'), texts[2]);
+        expect(reported(again, .print).map(masked).join('\n'), texts[2]);
       });
     });
   });

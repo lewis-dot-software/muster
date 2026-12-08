@@ -169,4 +169,4 @@ The rows `muster fetch` and `muster lock` print, and the codes they exit with, a
 
 ## Package
 
-muster is one package, its library `lib/muster.dart` the whole surface a consumer imports: `Muster`, `Load`, `FetchOutcome`, the scratch's and the history's types and their cases, and every type a public member of theirs names. Each maker whose parameters name a type of muster's own that the surface leaves out, a checkout's paths', a kept lock's, an SDK version read's and a scratch's among them, stays inside the package.
+muster is one package, its library `lib/muster.dart` the whole surface a consumer imports: `Muster`, `Load`, `FetchOutcome`, the scratch's and the history's types and their cases, and every type a public member of theirs names. Each maker whose parameters name a type of muster's own that the surface leaves out, a checkout's paths', a kept lock's, an SDK version read's and a scratch's among them, stays inside the package. `LoadInTest` alone imports `package:test`, for the failure and the tear-down it gives a test, so `test` is a dependency of muster's own, and the CLI, which imports none of it, compiles without it.

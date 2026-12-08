@@ -1,6 +1,6 @@
 ---
 type: knowledge
-aliases: Scratch, Muster.scratch, ScratchLock, move, dispose, older commits, replay, worktree
+aliases: Scratch, Muster.scratch, ScratchLock, move, dispose, older commits, replay, worktree, scratched
 ---
 
 # Scratches
@@ -58,3 +58,17 @@ A resolve that fails at an older commit is an outcome, never a skip, so a replay
 | `DisposalFailed` | The disposal failed for `failure`, an `ActFailure`, part of the scratch perhaps still there |
 
 A scratch never disposed of stays in the temporary directory, so a test disposes of each in its tear-down.
+
+## In a test
+
+`load.scratched(name, lock: lock)`, of `LoadInTest` ([outcomes](outcomes.md)), makes the scratch as `muster.scratch` does and disposes of it as the test that calls it ends, so a test takes a `Scratch` with no switch and no tear-down of its own. It fails the test on every other outcome, each in a line:
+
+| Outcome | Line |
+|---|---|
+| `Refused` | `The load refused: <reason>` |
+| `NotNamed` | `<name>: no codebase of the load bears it` |
+| `NotGit` | `<name>: a hosted codebase, with no commits to scratch` |
+| `ScratchFailed` | `<name>: no scratch was made: <failure>` |
+| `DisposalFailed`, as the test ends | `<name>: the scratch was not disposed of: <failure>` |
+
+It is called from inside a test alone, since its disposal is that test's tear-down.

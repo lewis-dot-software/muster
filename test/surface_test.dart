@@ -47,14 +47,20 @@ Map<String, Set<Element>> _members(Element element) => switch (element) {
       ])
         ..._named(supertype),
     },
-    for (final ExecutableElement member in [
+    ..._executables(element.name!, [
       ...element.constructors,
       ...element.getters,
       ...element.setters,
       ...element.methods,
-    ])
-      if (member.isPublic)
-        '${element.name}.${member.name ?? 'new'}': _named(member.type),
+    ]),
+  },
+  ExtensionElement(:final DartType extendedType) => {
+    '${element.name}: its extended type': _named(extendedType),
+    ..._executables(element.name!, [
+      ...element.getters,
+      ...element.setters,
+      ...element.methods,
+    ]),
   },
   TypeAliasElement(:final DartType aliasedType) => {
     element.name!: _named(aliasedType),
@@ -64,6 +70,16 @@ Map<String, Set<Element>> _members(Element element) => switch (element) {
     element.name!: _named(type),
   },
   _ => throw StateError('an export the walk does not know: $element'),
+};
+
+/// Each public one of [members], of the type or extension [owner], beside
+/// the types its signature names.
+Map<String, Set<Element>> _executables(
+  String owner,
+  List<ExecutableElement> members,
+) => {
+  for (final ExecutableElement member in members)
+    if (member.isPublic) '$owner.${member.name ?? 'new'}': _named(member.type),
 };
 
 void main() {
