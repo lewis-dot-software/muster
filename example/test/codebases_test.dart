@@ -16,22 +16,8 @@ void main() {
               // Hand package.path to the tool under test.
               expect(File(package.packageConfig.path).existsSync(), isTrue);
               print('${name.name} at ${package.path}, resolved by $sdk');
-            case Unlocked(:final KeptLockPath lock):
-              fail(
-                '${name.name} has no lock: run `dart run muster lock` '
-                'to write ${lock.path}',
-              );
-            case CommandFailed(:final Command command, :final String stderr):
-              fail(
-                '${name.name}: ${command.executable.name} '
-                '${command.arguments.join(' ')} failed\n$stderr',
-              );
-            case Unstartable(:final Executable executable):
-              fail('${name.name}: ${executable.name} is not on PATH');
-            case StoreFailed(:final String path, :final String reason):
-              fail('${name.name}: $path: $reason');
-            case PinMissing(:final GitUrl url, :final Commit commit):
-              fail('${name.name}: ${commit.hash} is not in ${url.url}');
+            case final FetchFailure failure:
+              fail('${name.name}: $failure');
           }
         }
     }

@@ -2,6 +2,7 @@ import 'command.dart';
 import 'commit.dart';
 import 'example.dart';
 import 'executable.dart';
+import 'failure_text.dart';
 import 'git_url.dart';
 import 'kept_lock_path.dart';
 import 'package_path.dart';
@@ -32,11 +33,23 @@ final class Fetched extends FetchOutcome {
 /// Why a codebase could not be brought to its pin.
 sealed class FetchFailure extends FetchOutcome {
   const FetchFailure();
+
+  /// This failure in one line for a person to act on, naming what it
+  /// carries, a command's exit code and output among it, any text in it
+  /// holding a control character but a tab, or a line break, quoted with
+  /// each escaped.
+  @override
+  String toString() => failureText(this);
 }
 
 /// A failure of an act on the world outside muster: a command, an
 /// executable's start, a file act, or a fetch that did not bring its commit.
-sealed class ActFailure {}
+sealed class ActFailure {
+  /// This failure in one line for a person to act on, as its
+  /// [FetchFailure]'s.
+  @override
+  String toString();
+}
 
 /// A command that ran and exited with a code it should not have, or wrote
 /// what muster could not read.

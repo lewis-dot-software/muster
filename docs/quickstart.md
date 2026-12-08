@@ -61,22 +61,8 @@ void main() {
               // Hand package.path to the tool under test.
               expect(File(package.packageConfig.path).existsSync(), isTrue);
               print('${name.name} at ${package.path}, resolved by $sdk');
-            case Unlocked(:final KeptLockPath lock):
-              fail(
-                '${name.name} has no lock: run `dart run muster lock` '
-                'to write ${lock.path}',
-              );
-            case CommandFailed(:final Command command, :final String stderr):
-              fail(
-                '${name.name}: ${command.executable.name} '
-                '${command.arguments.join(' ')} failed\n$stderr',
-              );
-            case Unstartable(:final Executable executable):
-              fail('${name.name}: ${executable.name} is not on PATH');
-            case StoreFailed(:final String path, :final String reason):
-              fail('${name.name}: $path: $reason');
-            case PinMissing(:final GitUrl url, :final Commit commit):
-              fail('${name.name}: ${commit.hash} is not in ${url.url}');
+            case final FetchFailure failure:
+              fail('${name.name}: $failure');
           }
         }
     }
@@ -84,7 +70,7 @@ void main() {
 }
 ```
 
-`Muster.load` reads `muster.yaml`, brings each codebase to its pin in a checkout under `.dart_tool/muster/`, resolves it, and gives each its outcome. Every failure is a case of the sealed `FetchOutcome`, so the switch names each one and the test fails on all but `Fetched`, which carries the package to hand the tool under test.
+`Muster.load` reads `muster.yaml`, brings each codebase to its pin in a checkout under `.dart_tool/muster/`, resolves it, and gives each its outcome. Every failure is a case of the sealed `FetchOutcome`, so the switch is exhaustive and the test fails on all but `Fetched`, which carries the package to hand the tool under test. Each `FetchFailure` reads as one line naming what it carries ([outcomes](outcomes.md)).
 
 A first load clones and resolves over the network, which can outlast `package:test`'s 30-second default, so `dart_test.yaml` beside the pubspec lifts it clear of a slow network:
 
@@ -97,7 +83,7 @@ timeout: 2m
 `dart test` runs it as any test. The first run clones equatable's repo into muster's cache and unpacks `path`, then fails, `<package>` standing for the package's own path:
 
 ```text
-equatable has no lock: run `dart run muster lock` to write <package>/muster_locks/equatable-fffccec6aaf8a61d3e1eb51ce195d7ed9926d71200f7a110d0a6fe8d7b8fdac5.lock
+equatable: no kept lock at <package>/muster_locks/equatable-fffccec6aaf8a61d3e1eb51ce195d7ed9926d71200f7a110d0a6fe8d7b8fdac5.lock: run muster lock on the manifest that names this codebase
 ```
 
 Every codebase resolves on a lock, so its dependencies hold still as pub.dev publishes. equatable's commit holds no `pubspec.lock`, and muster never takes a lock pub serves, so it keeps a lock for each beside the manifest, and none is there yet.

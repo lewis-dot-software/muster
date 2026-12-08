@@ -29,6 +29,8 @@ A load brings its codebases to their pins one after another, and a failure in on
 
 Every case but `Fetched` is a `FetchFailure`. All but `Unlocked` are an `ActFailure` too, a failure of an act on the world outside muster, which a scratch's acts meet as well.
 
+Each failure reads as one line naming what it carries, so a test's `fail('${name.name}: $failure')` says why. A command's line names its exit code and each stream it wrote more than white space to, and any text in a line that would break it is quoted as a JSON string with each such character escaped.
+
 A `Command` is a record of its `executable` and its `arguments`. A `CodebaseName` reads back as its `name`, a `GitUrl` as its `url`, a `Commit` as its `hash`, and an `SdkVersion` is the version as its toolchain prints it: the Dart SDK's for `dart`, and the Flutter framework's for `flutter`.
 
 ## The package

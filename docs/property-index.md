@@ -214,6 +214,12 @@ A scratch made on its checkout's lock resolves on that lock, by one resolve at e
 
 Test: [test/load/scratch_lock_properties_test.dart](../test/load/scratch_lock_properties_test.dart)
 
+### LOA-21: A failure reads as one line
+
+Every `FetchFailure` reads as one line holding no control character but a tab, naming its command, exit code and output and each path, reason, URL, commit and lock it carries, whatever they hold.
+
+Test: [test/model/failure_text_properties_test.dart](../test/model/failure_text_properties_test.dart)
+
 ## Manifest
 
 ### MAN-1: A lock writes what is lacking, then nothing
