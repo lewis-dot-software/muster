@@ -16,7 +16,7 @@ A scratch is a worktree of a git codebase's clone in a temporary directory, a te
 | `afresh` | Each commit's own, the default: the scratch is handed out unresolved at its pin, and each move resolves afresh |
 | `checkout` | The lock its codebase's checkout resolves on: the scratch is handed out resolved on that lock at its pin, as its checkout is, and each move resolves seeded by it |
 
-It returns a `Scratching`:
+It returns a `ScratchOutcome`:
 
 | Case | Means |
 |---|---|

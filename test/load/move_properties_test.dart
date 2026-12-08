@@ -83,7 +83,9 @@ void main() {
         };
         final Scratch scratch = switch (await muster.scratch(app.name)) {
           Scratched(:final Scratch scratch) => scratch,
-          final Scratching made => fail('$made'),
+          final ScratchOutcome made &&
+              (NotNamed() || NotGit() || ScratchFailed()) =>
+            fail('$made'),
         };
         try {
           for (final int to in moves) {

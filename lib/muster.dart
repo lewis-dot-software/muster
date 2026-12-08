@@ -26,8 +26,8 @@ library;
 export 'src/load/load.dart' show Load, Loaded, Refused;
 export 'src/load/muster.dart' show Muster;
 export 'src/load/scratch.dart' show Scratch;
-export 'src/load/scratching.dart'
-    show Scratching, Scratched, NotNamed, NotGit, ScratchFailed;
+export 'src/load/scratch_outcome.dart'
+    show ScratchOutcome, Scratched, NotNamed, NotGit, ScratchFailed;
 export 'src/model/codebase.dart' show Codebase, Git, Hosted;
 export 'src/model/codebase_name.dart' show CodebaseName;
 export 'src/model/command.dart' show Command;

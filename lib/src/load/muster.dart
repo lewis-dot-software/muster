@@ -11,7 +11,7 @@ import '../store/store_fault.dart';
 import 'load.dart';
 import 'process_loads.dart';
 import 'scratch.dart';
-import 'scratching.dart';
+import 'scratch_outcome.dart';
 
 /// muster's entry: the load of a consumer's codebases, and the scratches a
 /// consumer moves off their pins.
@@ -60,7 +60,7 @@ final class Muster {
   /// the scratch cannot be made, or, made on its checkout's lock, does not
   /// resolve on it, its directory removed, or left in the temporary
   /// directory where that removal fails too. Nothing throws but a bug.
-  Future<Scratching> scratch(
+  Future<ScratchOutcome> scratch(
     CodebaseName name, {
     ScratchLock lock = .afresh,
   }) async {

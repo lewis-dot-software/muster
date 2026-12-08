@@ -121,7 +121,9 @@ void main() {
             lock: .checkout,
           )) {
             Scratched(:final Scratch scratch) => scratch,
-            final Scratching made => fail('$made'),
+            final ScratchOutcome made &&
+                (NotNamed() || NotGit() || ScratchFailed()) =>
+              fail('$made'),
           };
           try {
             final List<int> checkoutLock = await File(

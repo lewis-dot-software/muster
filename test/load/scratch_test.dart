@@ -70,7 +70,7 @@ void main() {
     String name, {
     ScratchLock lock = .afresh,
   }) async {
-    final Scratching made = await muster.scratch(.parse(name)!, lock: lock);
+    final ScratchOutcome made = await muster.scratch(.parse(name)!, lock: lock);
     return switch (made) {
       Scratched(:final Scratch scratch) => scratch,
       NotNamed() || NotGit() || ScratchFailed() => fail('$made'),
@@ -579,7 +579,7 @@ void main() {
     ).load();
     final Muster muster = (load as Loaded).muster;
     runner.commands.clear();
-    late final Future<Scratching> made;
+    late final Future<ScratchOutcome> made;
     await Claims(testLocker).holding(cloneOf(temp, app).claim, () async {
       made = muster.scratch(app.name);
       await waiting.future;

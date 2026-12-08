@@ -202,7 +202,7 @@ void main() {
       final Map<String, Map<String, String>> before = {
         for (final String root in roots) root: await treeUnder(root),
       };
-      final Scratching made = await muster!.scratch(app.name);
+      final ScratchOutcome made = await muster!.scratch(app.name);
       final Scratch scratch = switch (made) {
         Scratched(:final Scratch scratch) => scratch,
         NotNamed() || NotGit() || ScratchFailed() => fail('$made'),
@@ -338,7 +338,7 @@ void main() {
         .tempBlocked => app.name,
       };
       final int before = runner.commands.length;
-      final Scratching made = await muster.scratch(name);
+      final ScratchOutcome made = await muster.scratch(name);
       switch (fault) {
         case .notNamed:
           expect(runner.commands, hasLength(before));
@@ -464,7 +464,7 @@ void main() {
         if (deleted && await clone.exists()) {
           await clone.delete(recursive: true);
         }
-        final Scratching made = await muster.scratch(app.name);
+        final ScratchOutcome made = await muster.scratch(app.name);
         final Scratch scratch = switch (made) {
           Scratched(:final Scratch scratch) => scratch,
           NotNamed() || NotGit() || ScratchFailed() => fail('$made'),
@@ -501,7 +501,8 @@ void main() {
       final Map<String, String> before = await treeUnder(consumerIn(temp).path);
       final Scratch scratch = switch (await muster.scratch(app.name)) {
         Scratched(:final Scratch scratch) => scratch,
-        final Scratching made && (NotNamed() || NotGit() || ScratchFailed()) =>
+        final ScratchOutcome made &&
+            (NotNamed() || NotGit() || ScratchFailed()) =>
           fail('$made'),
       };
       final String at = scratch.package.path;
@@ -615,73 +616,73 @@ void main() {
 /// A scratch's [act] while a load [apart] holds its clone's claim, paused at
 /// its first command on the clone, asserting it runs no command until the
 /// load lets the claim go, and then succeeds.
-Future<void> _waitOnLoad(Apart apart, _Act act) => inTemp((
-  Directory temp,
-) async {
-  final String at = 'apart ${apart.name}, act ${act.name}';
-  final SpyRunner runner = .new(hermetic(temp));
-  final Origin origin = await .make(temp, runner);
-  final Commit pin = await origin.commit(null, packageFiles('app'));
-  final Commit later = await origin.commit(pin, packageFiles('app'));
-  await origin.ref('refs/heads/main', pin);
-  final GitCodebase app = codebaseOf(origin, pin);
-  final String manifest = atRoot(temp);
-  await writeManifest(manifest, [app]);
-  final Completer<void> waiting = .new();
-  final Muster muster = switch (await loaderIn(
-    temp,
-    runner,
-    claims: waitingInto(waiting),
-  ).load()) {
-    Loaded(:final Muster muster) => muster,
-    Refused(:final LoadRefusal reason) => fail('refused: $reason'),
-  };
-  final Scratch? scratch = switch (act) {
-    .make => null,
-    .move || .dispose => switch (await muster.scratch(app.name)) {
-      Scratched(:final Scratch scratch) => scratch,
-      final Scratching made && (NotNamed() || NotGit() || ScratchFailed()) =>
-        fail('$at: $made'),
-    },
-  };
-  switch (act) {
-    case .move:
-      // The clone lacks it until the move fetches it.
-      await origin.ref('refs/heads/later', later);
-    case .make || .dispose:
-      break;
-  }
-  final String other = p.join(temp.path, 'other');
-  final Contender load = await .loading(
-    apart,
-    root: other,
-    variables: loadEnvironment(temp).variables,
-    manifests: [manifest],
-    pause: .clone,
-  );
-  await load.told(.paused);
-  runner.commands.clear();
-  final Future<Object> acted = switch (act) {
-    .make => muster.scratch(app.name),
-    .move => scratch!.move(later),
-    .dispose => scratch!.dispose(),
-  };
-  await waiting.future;
-  expect(runner.given, isEmpty, reason: at);
-  await load.tell(.go);
-  expect(await acted, switch (act) {
-    .make => isA<Scratched>(),
-    .move => isA<Moved>(),
-    .dispose => isA<Disposed>(),
-  }, reason: at);
-  expect(await load.done(), {
-    'app': (
-      outcome: OutcomeCase.fetched,
-      path: p.join(other, '.dart_tool', 'muster', 'app'),
-    ),
-  }, reason: at);
-  await load.end();
-});
+Future<void> _waitOnLoad(Apart apart, _Act act) =>
+    inTemp((Directory temp) async {
+      final String at = 'apart ${apart.name}, act ${act.name}';
+      final SpyRunner runner = .new(hermetic(temp));
+      final Origin origin = await .make(temp, runner);
+      final Commit pin = await origin.commit(null, packageFiles('app'));
+      final Commit later = await origin.commit(pin, packageFiles('app'));
+      await origin.ref('refs/heads/main', pin);
+      final GitCodebase app = codebaseOf(origin, pin);
+      final String manifest = atRoot(temp);
+      await writeManifest(manifest, [app]);
+      final Completer<void> waiting = .new();
+      final Muster muster = switch (await loaderIn(
+        temp,
+        runner,
+        claims: waitingInto(waiting),
+      ).load()) {
+        Loaded(:final Muster muster) => muster,
+        Refused(:final LoadRefusal reason) => fail('refused: $reason'),
+      };
+      final Scratch? scratch = switch (act) {
+        .make => null,
+        .move || .dispose => switch (await muster.scratch(app.name)) {
+          Scratched(:final Scratch scratch) => scratch,
+          final ScratchOutcome made &&
+              (NotNamed() || NotGit() || ScratchFailed()) =>
+            fail('$at: $made'),
+        },
+      };
+      switch (act) {
+        case .move:
+          // The clone lacks it until the move fetches it.
+          await origin.ref('refs/heads/later', later);
+        case .make || .dispose:
+          break;
+      }
+      final String other = p.join(temp.path, 'other');
+      final Contender load = await .loading(
+        apart,
+        root: other,
+        variables: loadEnvironment(temp).variables,
+        manifests: [manifest],
+        pause: .clone,
+      );
+      await load.told(.paused);
+      runner.commands.clear();
+      final Future<Object> acted = switch (act) {
+        .make => muster.scratch(app.name),
+        .move => scratch!.move(later),
+        .dispose => scratch!.dispose(),
+      };
+      await waiting.future;
+      expect(runner.given, isEmpty, reason: at);
+      await load.tell(.go);
+      expect(await acted, switch (act) {
+        .make => isA<Scratched>(),
+        .move => isA<Moved>(),
+        .dispose => isA<Disposed>(),
+      }, reason: at);
+      expect(await load.done(), {
+        'app': (
+          outcome: OutcomeCase.fetched,
+          path: p.join(other, '.dart_tool', 'muster', 'app'),
+        ),
+      }, reason: at);
+      await load.end();
+    });
 
 /// Matches a scratch that failed for a failure [failure] matches.
 Matcher _failedWith(Matcher failure) => isA<ScratchFailed>().having(

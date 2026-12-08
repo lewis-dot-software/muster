@@ -72,7 +72,9 @@ void main() {
       lock: .checkout,
     )) {
       Scratched(:final Scratch scratch) => scratch,
-      final Scratching made => fail('$made'),
+      final ScratchOutcome made &&
+          (NotNamed() || NotGit() || ScratchFailed()) =>
+        fail('$made'),
     };
     expect(await resolvedAt(scratch.package.path), isTrue);
     expect(
@@ -100,7 +102,9 @@ void main() {
         lock: lock,
       )) {
         Scratched(:final Scratch scratch) => scratch,
-        final Scratching made => fail('$made'),
+        final ScratchOutcome made &&
+            (NotNamed() || NotGit() || ScratchFailed()) =>
+          fail('$made'),
       };
       pub.commands.clear();
       expect(await scratch.move(older), isA<Moved>());
@@ -129,7 +133,9 @@ void main() {
       lock: .checkout,
     )) {
       Scratched(:final Scratch scratch) => scratch,
-      final Scratching made => fail('$made'),
+      final ScratchOutcome made &&
+          (NotNamed() || NotGit() || ScratchFailed()) =>
+        fail('$made'),
     };
     expect(await leafIn(scratch.package), '1.1.0');
     expect(await scratch.move(pin), isA<Moved>());
