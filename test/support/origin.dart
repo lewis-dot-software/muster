@@ -76,11 +76,18 @@ class Origin {
   Future<Commit> commit([
     Commit? parent,
     Map<String, String> files = const {},
+  ]) => merge([?parent], files);
+
+  /// A new commit, its parents [parents] in order, holding [files] as
+  /// [commit]'s do.
+  Future<Commit> merge(
+    List<Commit> parents, [
+    Map<String, String> files = const {},
   ]) async {
     final Ran ran = await _git([
       'commit-tree',
       files.isEmpty ? _tree : await _treeOf(files),
-      if (parent != null) ...['-p', parent.hash],
+      for (final Commit parent in parents) ...['-p', parent.hash],
       '-m',
       'commit ${_made++}',
     ]);

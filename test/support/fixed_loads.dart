@@ -2,6 +2,7 @@ import 'package:muster/muster.dart';
 import 'package:muster/src/load/loads.dart';
 import 'package:muster/src/load/locking.dart';
 import 'package:muster/src/load/muster.dart';
+import 'package:muster/src/store/cache.dart';
 import 'package:muster/src/store/claims.dart';
 import 'package:muster/src/store/runner.dart';
 
@@ -40,19 +41,18 @@ class FixedLoads implements Loads {
   }
 }
 
-/// A muster of no codebase, whose scratches nothing makes.
+/// A muster of no codebase, whose scratches nothing makes and whose
+/// histories nothing opens.
 final Muster _muster = musterOf(
   const {},
-  .new(
-    .new(
-      .of((variables: {'MUSTER_CACHE': '/cache'}, os: .posix))!,
-      _none,
-      _claims,
-    ),
-    _none,
-    _claims,
-    .new('/temp', .posix),
-  ),
+  .new(_cache, _none, _claims, .new('/temp', .posix)),
+  .new(_cache, _none, _claims),
+);
+
+final Cache _cache = .new(
+  .of((variables: {'MUSTER_CACHE': '/cache'}, os: .posix))!,
+  _none,
+  _claims,
 );
 
 final Runner _none = .new(const {}, host);

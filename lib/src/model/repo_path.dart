@@ -8,6 +8,14 @@ extension type const RepoPath._(String path) {
   /// The path of [root] inside its repo.
   static RepoPath of(RepoRoot root) => ._(root.path);
 
+  /// The path [text] names, or null where a [RepoRoot] would refuse it: an
+  /// empty one, one that leaves its repo, one holding `\` or one holding a
+  /// line break. `.` names the repo's top.
+  static RepoPath? parse(String text) => switch (RepoRoot.parse(text)) {
+    final RepoRoot root => of(root),
+    null => null,
+  };
+
   /// The path git lists as [text].
   static RepoPath listed(String text) => ._(text);
 

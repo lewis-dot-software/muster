@@ -17,7 +17,8 @@ final class Loaded extends Load {
   /// of its codebases through [muster].
   const Loaded(this.muster, this.codebases, this.outcomes);
 
-  /// The muster that makes a scratch of each git codebase the manifests name.
+  /// The muster that makes a scratch of each git codebase the manifests name
+  /// and opens its history.
   final Muster muster;
 
   /// Each codebase's entry, as its manifest names it, keyed by its name, in

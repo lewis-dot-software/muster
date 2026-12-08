@@ -20,9 +20,20 @@
 /// pin a [Scratch], a worktree of its own to move, in a temporary directory,
 /// its package resolved by the codebase's toolchain at each [Scratch.move],
 /// on each commit's own lock or, where its [ScratchLock] says so, on the
-/// lock its checkout resolves on.
+/// lock its checkout resolves on. [Muster.history] gives it a git codebase's
+/// [History] instead, read from its clone with git run as the load runs it:
+/// the commits up to its pin, a commit's parents, the commits that touch
+/// given paths, and the paths two commits differ in.
 library;
 
+export 'src/load/history.dart' show History;
+export 'src/load/history_outcome.dart'
+    show
+        HistoryOutcome,
+        HistoryOpened,
+        HistoryNotNamed,
+        HistoryNotGit,
+        HistoryFailed;
 export 'src/load/load.dart' show Load, Loaded, Refused;
 export 'src/load/muster.dart' show Muster;
 export 'src/load/scratch.dart' show Scratch;
@@ -51,6 +62,7 @@ export 'src/model/fetch_outcome.dart'
 export 'src/model/git_codebase.dart' show GitCodebase;
 export 'src/model/git_lock.dart' show GitLock;
 export 'src/model/git_url.dart' show GitUrl;
+export 'src/model/history_read.dart' show HistoryRead, Read, ReadFailed;
 export 'src/model/hosted_codebase.dart' show HostedCodebase;
 export 'src/model/kept_lock_path.dart' show KeptLockPath;
 export 'src/model/key_path.dart' show KeyPath;
@@ -87,6 +99,7 @@ export 'src/model/package_path.dart' show PackagePath;
 export 'src/model/package_version.dart' show PackageVersion;
 export 'src/model/pubspec_overrides_path.dart' show PubspecOverridesPath;
 export 'src/model/pubspec_path.dart' show PubspecPath;
+export 'src/model/repo_path.dart' show RepoPath;
 export 'src/model/repo_root.dart' show RepoRoot;
 export 'src/model/resolution.dart' show Resolution;
 export 'src/model/scratch_lock.dart' show ScratchLock;

@@ -44,6 +44,7 @@ The [quickstart](docs/quickstart.md) writes that test, writes the locks and load
 - [Architecture](docs/architecture.md) - A load reads a consumer's manifests, brings each codebase to its pin in a checkout of the consumer's own, resolves it with its toolchain, and returns one outcome per codebase.
 - [Command line](docs/command-line.md) - The `muster` command line warms the cache and the checkouts ahead of a test, and writes the kept locks.
 - [Environment](docs/environment.md) - muster runs the `git`, `dart` and `flutter` on `PATH`, keeps one cache of clones every package on the machine shares, and reads two variables of its own.
+- [History](docs/history.md) - A history is a git codebase's commits as its clone holds them, read by muster, so a test that walks a codebase's past runs no git of its own.
 - [Locks](docs/locks.md) - Every codebase resolves on a lock, so its dependencies hold still as pub.dev publishes and every machine resolves it alike.
 - [Manifest](docs/manifest.md) - A manifest is a YAML file naming the codebases a package's tests load, each under its key in a `codebases` mapping.
 - [Outcomes](docs/outcomes.md) - `Muster.load()` returns a `Load`, and a loaded one gives every codebase a `FetchOutcome`.

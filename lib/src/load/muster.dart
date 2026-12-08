@@ -1,4 +1,5 @@
 import '../model/codebase.dart';
+import '../model/clone_path.dart';
 import '../model/codebase_name.dart';
 import '../model/git_codebase.dart';
 import '../model/locks_directory.dart';
@@ -6,21 +7,26 @@ import '../model/manifest_entry.dart';
 import '../model/move_seed.dart';
 import '../model/scratch_lock.dart';
 import '../model/scratch_path.dart';
+import '../store/histories.dart';
 import '../store/scratches.dart';
 import '../store/store_fault.dart';
+import 'history.dart';
+import 'history_outcome.dart';
 import 'load.dart';
 import 'process_loads.dart';
 import 'scratch.dart';
 import 'scratch_outcome.dart';
 
-/// muster's entry: the load of a consumer's codebases, and the scratches a
-/// consumer moves off their pins.
+/// muster's entry: the load of a consumer's codebases, the scratches a
+/// consumer moves off their pins, and their histories.
 final class Muster {
-  Muster._(this._codebases, this._scratches);
+  Muster._(this._codebases, this._scratches, this._histories);
 
   final Map<CodebaseName, ManifestEntry> _codebases;
 
   final Scratches _scratches;
+
+  final Histories _histories;
 
   /// Brings every codebase the consumer's manifests name to its pin in a
   /// checkout under [root], resolved, and gives each its outcome.
@@ -93,6 +99,38 @@ final class Muster {
     }
   }
 
+  /// The history of the codebase [name], read from its clone: its pin and
+  /// the commits it descends from, a commit's parents, the commits that
+  /// touch given paths, and the paths two commits differ in, git run as
+  /// every load runs it. The clone is cloned where the cache has none and
+  /// fetched where it lacks the pin, under its claim, so a history opens
+  /// whatever the codebase's checkout gave.
+  ///
+  /// Another load or scratch acting on the clone is waited on, never acted
+  /// beside.
+  ///
+  /// Returns [HistoryOpened], [HistoryNotNamed] where no codebase of the
+  /// load bears [name], [HistoryNotGit] where a hosted one does, and
+  /// [HistoryFailed] where the clone cannot be brought to the pin. Nothing
+  /// throws but a bug.
+  Future<HistoryOutcome> history(CodebaseName name) async {
+    final GitCodebase codebase;
+    switch (_codebases[name]?.codebase) {
+      case Git(codebase: final GitCodebase git):
+        codebase = git;
+      case Hosted():
+        return HistoryNotGit(name);
+      case null:
+        return HistoryNotNamed(name);
+    }
+    try {
+      final ClonePath clone = await _histories.open(codebase);
+      return HistoryOpened(historyOf(_histories, codebase, clone));
+    } on StoreFault catch (fault) {
+      return HistoryFailed(fault.act);
+    }
+  }
+
   /// The seed of each move of the scratch at [at], of [codebase], as [lock]
   /// chooses it, its package resolved at its pin on its checkout's lock,
   /// read from [locks] where it is kept, where [lock] is
@@ -129,8 +167,9 @@ final class Muster {
 
 /// The muster that makes a scratch of each git codebase of [codebases], by
 /// its name, through [scratches], its kept locks beside the manifest that
-/// names it.
+/// names it, and opens its history through [histories].
 Muster musterOf(
   Map<CodebaseName, ManifestEntry> codebases,
   Scratches scratches,
-) => ._(codebases, scratches);
+  Histories histories,
+) => ._(codebases, scratches, histories);

@@ -121,5 +121,6 @@ path at <package>/.dart_tool/muster/path/path-1.9.1, resolved by 3.13.7
 - [Refusals](refusals.md) - why a load refuses before it fetches anything.
 - [Locks](locks.md) - the lock each codebase resolves on, and `muster lock`.
 - [Scratches](scratches.md) - a worktree of a codebase's own, for a test that moves it off its pin.
+- [History](history.md) - a git codebase's commits, their parents and the paths they change, read for a test with no git of its own.
 - [Command line](command-line.md) - `muster fetch` and `muster lock`, their rows and their exit codes.
 - [Environment](environment.md) - what muster runs, where its cache sits, the variables it reads and the platforms it passes on.

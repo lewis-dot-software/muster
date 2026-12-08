@@ -86,7 +86,7 @@ A claim is the kernel's lock on a file beside what it claims, `<name>.claim` bes
 
 The kernel lets a claim go when its open closes: when the load lets it go, on a POSIX system when a hold the load never let go is collected, when its isolate's group ends, or when its process ends, whether it exits, crashes or is killed. So no claim names its holder, none outlives it, and none is ever taken over, which a holder named by a process id could not hold, since the id can name a live process for a dead claim, after a reboot or where an isolate dies inside a running `dart test`. The file is opened close-on-exec, so a process any isolate starts while it is open carries the claim from its fork to its exec alone, and a claim let go in that window is held until the exec, which a load waiting on it outlasts. The files stay, since a claim deleted while held would let a second load in beside the first.
 
-A load holds a checkout's claim from before its survey until it is handed out, and its clone's from before the clone is touched until the stamp is written, the checkout's always first, so no two loads wait on each other. A scratch takes its clone's claim while it adds its worktree, while a move fetches a commit its clone lacks, and while its disposal prunes the clone's record of it, and `muster lock` takes its claims as a load does. A load removing another clone's temporary clone tries its claim once and passes it by where it is held, so it waits on no claim beyond its own.
+A load holds a checkout's claim from before its survey until it is handed out, and its clone's from before the clone is touched until the stamp is written, the checkout's always first, so no two loads wait on each other. A scratch takes its clone's claim while it adds its worktree, while a move fetches a commit its clone lacks, and while its disposal prunes the clone's record of it, and `muster lock` takes its claims as a load does. A history takes its clone's claim while it brings the clone to its pin, and none while it reads, since a read names its commits by full hash and never by a ref, a fetch moves refs and adds objects alone, and git reads a repo beside a fetch into it. A load removing another clone's temporary clone tries its claim once and passes it by where it is held, so it waits on no claim beyond its own.
 
 A second load waits, then finds the checkout standing and hands it out untouched. A load never moves a standing checkout, so no load resets what another is reading.
 
@@ -98,7 +98,7 @@ Every expected failure is a value, so a consumer cannot reach a checkout without
 
 | Case | Carries |
 |---|---|
-| `Loaded` | The `Muster` that makes a scratch of each git codebase the manifests name, each codebase's entry as its manifest names it beside that manifest's path, and each codebase's `FetchOutcome`, both in the manifests' order, keyed by name |
+| `Loaded` | The `Muster` that makes a scratch of each git codebase the manifests name and opens its history, each codebase's entry as its manifest names it beside that manifest's path, and each codebase's `FetchOutcome`, both in the manifests' order, keyed by name |
 | `Refused` | Why the load refused, before any process or file write: a manifest whose file name does not end `.yaml` after a stem of its own, one missing, unreadable or not YAML, a key's path in one, a name met twice, no manifest at all, a working directory the system cannot give, no cache, or a system muster takes no claim on |
 
 `FetchOutcome` is a sealed type:
@@ -116,13 +116,15 @@ Every expected failure is a value, so a consumer cannot reach a checkout without
 
 A consumer handles each case by an exhaustive switch, and a test fails on every case but `Fetched`, so no codebase is skipped in silence.
 
-A scratch's acts return their own outcomes, each failure an `ActFailure`: `CommandFailed`, `Unstartable`, `StoreFailed` or `PinMissing`, as a load meets them, but for a make on its checkout's lock, which fails as `Unlocked` too where that lock is a kept lock not there.
+A scratch's acts and a history's return their own outcomes, each failure an `ActFailure`: `CommandFailed`, `Unstartable`, `StoreFailed` or `PinMissing`, as a load meets them, but for a make on its checkout's lock, which fails as `Unlocked` too where that lock is a kept lock not there.
 
 | Act | Gives | Or |
 |---|---|---|
 | `muster.scratch(name, lock: lock)` | `Scratched`, carrying the `Scratch`, resolved at its pin where `lock` is `checkout` | `NotNamed` where no codebase of the load bears the name, `NotGit` where a hosted one does, or `ScratchFailed`, its directory removed, or left in the temporary directory where that removal fails too |
 | `scratch.move(commit)` | `Moved`, its package resolved | `NoPackage` where the commit holds no package at the root, `Unresolved` where its toolchain fails on the commit's own packages, `HostFailed` where a host fails its resolve, or `MoveFailed`, where a commit is on none of its URL's branches or tags after a fetch or its toolchain does not start among them |
 | `scratch.dispose()` | `Disposed`, again where it is gone already | `DisposalFailed` |
+| `muster.history(name)` | `HistoryOpened`, carrying the `History`, its clone holding the pin | `HistoryNotNamed` where no codebase of the load bears the name, `HistoryNotGit` where a hosted one does, or `HistoryFailed` where the clone cannot be brought to the pin |
+| A history's read | `Read`, carrying what the clone's git gave | `ReadFailed`, where git fails, as it does on a commit the clone lacks, or writes what muster cannot read |
 
 ## Layers
 
@@ -138,8 +140,8 @@ flowchart LR
 | Layer | Holds | Imports |
 |---|---|---|
 | `cli` | The commands, their flags, their rows and the exit codes, run by `bin/muster.dart` | `load`, `model` |
-| `load` | `Muster.load`, `Muster.scratch` and `muster lock`'s run: Read, each codebase handed to `store` in the manifests' order, the removal of locks no codebase names, and the outcomes | `store`, `model` |
-| `store` | The cache, the checkouts, the scratches, the stamps, the claims, git and the toolchains: each checkout's phases from Survey to Stamp in order, and the kept lock's write | `model` |
+| `load` | `Muster.load`, `Muster.scratch`, `Muster.history` and `muster lock`'s run: Read, each codebase handed to `store` in the manifests' order, the removal of locks no codebase names, and the outcomes | `store`, `model` |
+| `store` | The cache, the checkouts, the scratches, the histories, the stamps, the claims, git and the toolchains: each checkout's phases from Survey to Stamp in order, and the kept lock's write | `model` |
 | `model` | The manifest and its parse, the codebase types, the stamp's form, the outcomes, and every choice a phase makes: Stand's, Choose's, and the act Clone and Check out each take | Nothing of muster's |
 
 The table is the rule's home, and the rules new code obeys are:
@@ -167,4 +169,4 @@ The rows `muster fetch` and `muster lock` print, and the codes they exit with, a
 
 ## Package
 
-muster is one package, its library `lib/muster.dart` the whole surface a consumer imports: `Muster`, `Load`, `FetchOutcome`, the scratch's types and their cases, and every type a public member of theirs names. Each maker whose parameters name a type of muster's own that the surface leaves out, a checkout's paths', a kept lock's, an SDK version read's and a scratch's among them, stays inside the package.
+muster is one package, its library `lib/muster.dart` the whole surface a consumer imports: `Muster`, `Load`, `FetchOutcome`, the scratch's and the history's types and their cases, and every type a public member of theirs names. Each maker whose parameters name a type of muster's own that the surface leaves out, a checkout's paths', a kept lock's, an SDK version read's and a scratch's among them, stays inside the package.

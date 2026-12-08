@@ -124,6 +124,7 @@ class Loader implements Loads {
         // reads it as the directory it is.
         .new(_workingDirectory.resolve(_temp.path), _temp.os),
       ),
+      .new(read.clones, _runner, _claims),
     );
     return Loaded(muster, codebases, .unmodifiable(outcomes));
   }

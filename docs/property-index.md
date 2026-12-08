@@ -220,6 +220,17 @@ Every `FetchFailure` reads as one line holding no control character but a tab, n
 
 Test: [test/model/failure_text_properties_test.dart](../test/model/failure_text_properties_test.dart)
 
+### LOA-22: A history reads as its repo was made
+
+A git codebase's history reads as its repo was made:
+
+- Its commits are its pin and each commit the pin descends from, each once, the pin first and each before its parents, and the first count of them where one is given.
+- Each such commit's parents are those it was made with, in order.
+- The paths two such commits differ in are those whose file one holds and the other lacks or holds otherwise.
+- And where no commit is a merge, the commits touching paths are those whose files under any of them differ from their parent's, newest first.
+
+Test: [test/load/history_properties_test.dart](../test/load/history_properties_test.dart)
+
 ## Manifest
 
 ### MAN-1: A lock writes what is lacking, then nothing
@@ -708,3 +719,12 @@ Test: [test/load/concurrency_properties_test.dart](../test/load/concurrency_prop
 Any bytes in a stamp file read as a stamp or as none, and never fail a checkout, which then stands.
 
 Test: [test/store/checkout_properties_test.dart](../test/store/checkout_properties_test.dart)
+
+### STO-31: A history's listing reads back, or as none
+
+A history's listing:
+
+- Reads back as git writes it, of commits a line each, of a commit's parents a line opening on the commit, and of paths each ended by a NUL.
+- And reads as none where it holds a line or a parent that is no full hash, a line opening on another commit, or an empty path.
+
+Test: [test/model/history_listing_properties_test.dart](../test/model/history_listing_properties_test.dart)
