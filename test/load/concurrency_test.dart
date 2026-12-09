@@ -27,8 +27,7 @@ void main() {
   setUp(() async {
     temp = await .systemTemp.createTemp('muster-');
     origin = await .make(temp, .new(hermetic(temp), host));
-    final Commit pin = await origin.commit(null, packageFiles('app'));
-    await origin.ref('refs/heads/main', pin);
+    final Commit pin = await origin.onMain(null, packageFiles('app'));
     app = codebaseOf(origin, pin);
     await writeManifest(atRoot(temp), [app]);
   });
@@ -122,11 +121,10 @@ void main() {
     test('a load killed as its ${apart.name} has git still writing the clone '
         'leaves a temporary clone holding part of the pack, which the next '
         'load to make a clone removes as that git runs on', () async {
-      final Commit outsized = await origin.commit(null, {
+      final Commit outsized = await origin.onMain(null, {
         ...packageFiles('app'),
         'outsized': PackStall.outsized,
       });
-      await origin.ref('refs/heads/main', outsized);
       final GitCodebase codebase = codebaseOf(origin, outsized);
       await writeManifest(atRoot(temp), [codebase]);
       final PackStall stall = await .make(temp);
@@ -163,11 +161,10 @@ void main() {
         'leaves that git running, and the next load to make the clone fetches '
         'its codebase though that git ends as the next load\'s git writes '
         'the clone', () async {
-      final Commit outsized = await origin.commit(null, {
+      final Commit outsized = await origin.onMain(null, {
         ...packageFiles('app'),
         'outsized': PackStall.outsized,
       });
-      await origin.ref('refs/heads/main', outsized);
       final GitCodebase codebase = codebaseOf(origin, outsized);
       await writeManifest(atRoot(temp), [codebase]);
       final PackStall orphaned = await .make(temp, 'orphaned');

@@ -47,25 +47,23 @@ void main() {
     };
   }
 
-  /// A commit of the package `app` depending on `leaf` by [constraint],
-  /// its own lock pinning `leaf` at [locked], after [parent].
-  Future<Commit> leafCommit(
-    Commit? parent,
+  /// The files of the package `app` depending on `leaf` by [constraint],
+  /// its own lock pinning `leaf` at [locked].
+  Map<String, String> leafFiles(
     String locked, {
     String constraint = '^1.0.0',
-  }) => origin.commit(parent, {
+  }) => {
     'pubspec.yaml': hostedPubspec(
       'app',
       '1.0.0',
       dependencies: {'leaf': constraint},
     ),
     'pubspec.lock': servedLock('leaf', locked, server),
-  });
+  };
 
   test('a scratch made on its checkout\'s lock is handed out resolved at its pin, holding the lock its '
       'checkout holds', () async {
-    final Commit pin = await leafCommit(null, '1.0.0');
-    await origin.ref('refs/heads/main', pin);
+    final Commit pin = await origin.onMain(null, leafFiles('1.0.0'));
     final Muster muster = await loaded([codebaseOf(origin, pin)], by: pub);
     final Scratch scratch = switch (await muster.scratch(
       .parse('app')!,
@@ -93,9 +91,8 @@ void main() {
     };
     test('a move of a scratch made `${lock.name}` resolves `leaf` to '
         '$version, $how, by one resolve', () async {
-      final Commit older = await leafCommit(null, '1.1.0');
-      final Commit pin = await leafCommit(older, '1.0.0');
-      await origin.ref('refs/heads/main', pin);
+      final Commit older = await origin.commit(null, leafFiles('1.1.0'));
+      final Commit pin = await origin.onMain(older, leafFiles('1.0.0'));
       final Muster muster = await loaded([codebaseOf(origin, pin)], by: pub);
       final Scratch scratch = switch (await muster.scratch(
         .parse('app')!,
@@ -120,8 +117,7 @@ void main() {
   test("a scratch of a codebase whose lock is `kept` resolves on its kept "
       "lock, at its pin and after a move, its commit's own set aside, "
       'whatever pub serves since', () async {
-    final Commit pin = await leafCommit(null, '1.0.0');
-    await origin.ref('refs/heads/main', pin);
+    final Commit pin = await origin.onMain(null, leafFiles('1.0.0'));
     await writeManifest(atRoot(temp), [codebaseOf(origin, pin, lock: .kept)]);
     await loaderIn(temp, pub).lock();
     serveLeaf(server, 'leaf', '1.2.0');
@@ -145,8 +141,7 @@ void main() {
 
   test('a scratch of a codebase whose kept lock is not there fails as '
       'Unlocked, naming that lock, leaving no directory', () async {
-    final Commit pin = await leafCommit(null, '1.0.0');
-    await origin.ref('refs/heads/main', pin);
+    final Commit pin = await origin.onMain(null, leafFiles('1.0.0'));
     final Muster muster = await loaded([
       codebaseOf(origin, pin, lock: .kept),
     ], by: pub);
@@ -172,8 +167,10 @@ void main() {
 
   test('a scratch whose package does not resolve on its lock at its pin '
       "fails as its toolchain's CommandFailed, leaving no directory", () async {
-    final Commit pin = await leafCommit(null, '9.0.0', constraint: 'any');
-    await origin.ref('refs/heads/main', pin);
+    final Commit pin = await origin.onMain(
+      null,
+      leafFiles('9.0.0', constraint: 'any'),
+    );
     final Muster muster = await loaded([codebaseOf(origin, pin)], by: pub);
     expect(
       await muster.scratch(.parse('app')!, lock: .checkout),

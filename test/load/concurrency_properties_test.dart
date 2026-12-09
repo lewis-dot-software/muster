@@ -110,8 +110,7 @@ class _Bench {
     switch (kind) {
       case .git:
         final Origin origin = await .make(temp, runner);
-        final Commit pin = await origin.commit(null, packageFiles('app'));
-        await origin.ref('refs/heads/main', pin);
+        final Commit pin = await origin.onMain(null, packageFiles('app'));
         await writeManifest(bench.manifest, [codebaseOf(origin, pin)]);
       case .hosted:
         serveLeaf(server!, 'a', '1.0.0', example: true);

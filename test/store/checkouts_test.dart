@@ -53,13 +53,6 @@ void main() {
 
   tearDown(() => temp.delete(recursive: true));
 
-  /// A commit on `main` holding [files], at its tip.
-  Future<Commit> onMain(Map<String, String> files, [Commit? parent]) async {
-    final Commit commit = await origin.commit(parent, files);
-    await origin.ref('refs/heads/main', commit);
-    return commit;
-  }
-
   /// The path of [file] in the checkout, given relative to its top in `/`
   /// separators.
   String inCheckout(String file) => fileIn(appCheckout(checkouts), file);
@@ -109,7 +102,7 @@ void main() {
 
   test('a checkout comes back at its pin, resolved, handed out at its root, '
       'with the SDK that resolved it', () async {
-    final Commit pin = await onMain(packageFiles('app'));
+    final Commit pin = await origin.onMain(null, packageFiles('app'));
     final Checkout checkout = await checkouts.checkout(
       Git(codebaseOf(origin, pin)),
       locks,
@@ -126,7 +119,7 @@ void main() {
       'survey', () async {
     final GitCodebase codebase = codebaseOf(
       origin,
-      await onMain(packageFiles('app')),
+      await origin.onMain(null, packageFiles('app')),
     );
     final Checkout first = await warm(codebase);
     // A new load's, since a load reads each SDK version once.
@@ -147,7 +140,8 @@ void main() {
     test(
       'a root inside the repo is the package resolved and handed out',
       () async {
-        final Commit pin = await onMain(
+        final Commit pin = await origin.onMain(
+          null,
           packageFiles('inner', at: 'pkgs/inner'),
         );
         final Checkout checkout = await checkouts.checkout(
@@ -167,7 +161,7 @@ void main() {
         'handed out as none', () async {
       final GitCodebase codebase = codebaseOf(
         origin,
-        await onMain({
+        await origin.onMain(null, {
           ...packageFiles('app'),
           ...packageFiles('app_example', at: 'example'),
         }),
@@ -199,7 +193,7 @@ void main() {
         ).checkout(Git(codebase), locks)).example,
         resolved.example,
       );
-      final Commit bare = await onMain({
+      final Commit bare = await origin.onMain(null, {
         ...packageFiles('app'),
         'example/main.dart': 'void main() {}\n',
       });
@@ -226,7 +220,7 @@ void main() {
         'placed in it', () async {
       final GitCodebase codebase = codebaseOf(
         origin,
-        await onMain(packageFiles('app', locked: false)),
+        await origin.onMain(null, packageFiles('app', locked: false)),
       );
       final KeptLockPath kept = keptLockOf(locks, Git(codebase), .root);
       const String text = '# kept\n$lockText';
@@ -243,7 +237,7 @@ void main() {
         'beside a root on its own', () async {
       final GitCodebase codebase = codebaseOf(
         origin,
-        await onMain({
+        await origin.onMain(null, {
           ...packageFiles('app'),
           ...packageFiles('app_example', at: 'example', locked: false),
         }),
@@ -271,7 +265,7 @@ void main() {
         'package resolves alone', () async {
       final GitCodebase codebase = codebaseOf(
         origin,
-        await onMain({
+        await origin.onMain(null, {
           ...packageFiles('app'),
           ...packageFiles('app_example', at: 'example', locked: false),
         }),
@@ -308,7 +302,7 @@ void main() {
     test('a lock its commit holds wins over a kept lock', () async {
       final GitCodebase codebase = codebaseOf(
         origin,
-        await onMain(packageFiles('app')),
+        await origin.onMain(null, packageFiles('app')),
       );
       final KeptLockPath kept = keptLockOf(locks, Git(codebase), .root);
       await writeFile(kept.path, '# kept\n$lockText');
@@ -320,12 +314,12 @@ void main() {
         'it needs, and leaves the checkout as it stood', () async {
       final GitCodebase locked = codebaseOf(
         origin,
-        await onMain(packageFiles('app')),
+        await origin.onMain(null, packageFiles('app')),
       );
       await checkouts.checkout(Git(locked), locks);
       final GitCodebase unlocked = codebaseOf(
         origin,
-        await onMain({
+        await origin.onMain(null, {
           ...packageFiles('app'),
           ...packageFiles('app_example', at: 'example', locked: false),
         }),
@@ -352,7 +346,7 @@ void main() {
         'lock', () async {
       final GitCodebase unlocked = codebaseOf(
         origin,
-        await onMain({
+        await origin.onMain(null, {
           ...packageFiles('app', locked: false),
           ...packageFiles('app_example', at: 'example'),
         }),
@@ -378,7 +372,10 @@ void main() {
     setUp(() async {
       codebase = codebaseOf(
         origin,
-        await onMain({...packageFiles('app'), 'lib/app.dart': 'int a = 1;\n'}),
+        await origin.onMain(null, {
+          ...packageFiles('app'),
+          'lib/app.dart': 'int a = 1;\n',
+        }),
       );
       await warm(codebase);
     });
@@ -499,12 +496,12 @@ void main() {
 
   group('a codebase moved:', () {
     test('a codebase pinned afresh is moved to its new pin', () async {
-      final Commit first = await onMain(packageFiles('app'));
+      final Commit first = await origin.onMain(null, packageFiles('app'));
       await checkouts.checkout(Git(codebaseOf(origin, first)), locks);
-      final Commit second = await onMain({
+      final Commit second = await origin.onMain(first, {
         ...packageFiles('app'),
         'lib/new.dart': '',
-      }, first);
+      });
       await checkouts.checkout(Git(codebaseOf(origin, second)), locks);
       expect(await head(), second.hash);
       expect(await File(inCheckout('lib/new.dart')).exists(), isTrue);
@@ -513,7 +510,7 @@ void main() {
     test('a URL spelled afresh takes a worktree of its own clone', () async {
       final GitCodebase codebase = codebaseOf(
         origin,
-        await onMain(packageFiles('app')),
+        await origin.onMain(null, packageFiles('app')),
       );
       await checkouts.checkout(Git(codebase), locks);
       final GitCodebase respelled = (
@@ -533,7 +530,7 @@ void main() {
       'stamped', () async {
     final GitCodebase codebase = codebaseOf(
       origin,
-      await onMain(packageFiles('app', locked: false)),
+      await origin.onMain(null, packageFiles('app', locked: false)),
     );
     final KeptLockPath kept = keptLockOf(locks, Git(codebase), .root);
     await writeFile(kept.path, lockText);
@@ -551,7 +548,7 @@ void main() {
       'edited', () async {
     final GitCodebase codebase = codebaseOf(
       origin,
-      await onMain(packageFiles('app', locked: false)),
+      await origin.onMain(null, packageFiles('app', locked: false)),
     );
     final KeptLockPath kept = keptLockOf(locks, Git(codebase), .root);
     await writeFile(kept.path, lockText);
@@ -567,7 +564,7 @@ void main() {
       'the pin', () async {
     final GitCodebase codebase = codebaseOf(
       origin,
-      await onMain(packageFiles('app')),
+      await origin.onMain(null, packageFiles('app')),
     );
     await warm(codebase);
     Future<String> outer(List<String> arguments) async => (await runner.run((
@@ -597,15 +594,15 @@ void main() {
   test('a resolve that fails fails as CommandFailed, carrying the toolchain\'s '
       'command, and leaves no stamp, even one an earlier make wrote, so the '
       'next call makes it again', () async {
-    final Commit stamped = await onMain(packageFiles('app'));
+    final Commit stamped = await origin.onMain(null, packageFiles('app'));
     await checkouts.checkout(Git(codebaseOf(origin, stamped)), locks);
     expect(await File(appCheckout(checkouts).stamp.path).exists(), isTrue);
     final GitCodebase codebase = codebaseOf(
       origin,
-      await onMain({
+      await origin.onMain(stamped, {
         ...packageFiles('app'),
         'pubspec.lock': 'packages: [\n',
-      }, stamped),
+      }),
     );
     await expectLater(
       checkouts.checkout(Git(codebase), locks),
@@ -636,7 +633,7 @@ void main() {
         : null;
     await expectLater(
       checkouts.checkout(
-        Git(codebaseOf(origin, await onMain(packageFiles('app')))),
+        Git(codebaseOf(origin, await origin.onMain(null, packageFiles('app')))),
         locks,
       ),
       throwsA(
@@ -659,7 +656,9 @@ void main() {
       final Checkouts unstartable = checkoutsIn(temp, unstartableIn(temp));
       await expectLater(
         unstartable.checkout(
-          Git(codebaseOf(origin, await onMain(packageFiles('app')))),
+          Git(
+            codebaseOf(origin, await origin.onMain(null, packageFiles('app'))),
+          ),
           locks,
         ),
         throwsA(
@@ -679,7 +678,7 @@ void main() {
       'naming the path', () async {
     final GitCodebase codebase = codebaseOf(
       origin,
-      await onMain(packageFiles('app')),
+      await origin.onMain(null, packageFiles('app')),
     );
     await File(checkouts.root.path).create(recursive: true);
     await expectLater(
@@ -697,7 +696,7 @@ void main() {
   });
 
   test('a pin its URL does not hold fails as PinMissing', () async {
-    await onMain(packageFiles('app'));
+    await origin.onMain(null, packageFiles('app'));
     await expectLater(
       checkouts.checkout(Git(codebaseOf(origin, .parse('a' * 40)!)), locks),
       throwsA(storeFault(isA<PinMissing>())),
@@ -706,7 +705,7 @@ void main() {
 
   test('a Flutter codebase resolves with flutter, and comes back with the '
       'Flutter version on PATH', () async {
-    final Commit pin = await onMain(packageFiles('app'));
+    final Commit pin = await origin.onMain(null, packageFiles('app'));
     final Checkout checkout = await checkouts.checkout(
       Git(codebaseOf(origin, pin, toolchain: .flutter)),
       locks,
@@ -731,7 +730,7 @@ void main() {
     // runs in wherever a package generates its localisations, so one in the
     // package is one its resolve ran in, and one at the top is one it ran
     // in the top.
-    final Commit pin = await onMain({
+    final Commit pin = await origin.onMain(null, {
       ...packageFiles('inner', at: 'pkgs/inner'),
       'pkgs/inner/pubspec.yaml':
           '${pubspecOf('inner')}flutter:\n  generate: true\n',
@@ -751,7 +750,7 @@ void main() {
       'checkout\'s top, so its build lands there and nowhere else', () async {
     // As the checkout's resolve above, on a pin holding no lock, so the
     // package's lock is written from a resolve afresh.
-    final Commit pin = await onMain({
+    final Commit pin = await origin.onMain(null, {
       ...packageFiles('inner', at: 'pkgs/inner', locked: false),
       'pkgs/inner/pubspec.yaml':
           '${pubspecOf('inner')}flutter:\n  generate: true\n',
@@ -784,7 +783,7 @@ void main() {
       // A package config its pin tracks, which its resolve rewrites.
       codebase = codebaseOf(
         origin,
-        await onMain({
+        await origin.onMain(null, {
           ...packageFiles('app'),
           '.dart_tool/package_config.json': '{}\n',
         }),

@@ -65,17 +65,16 @@ void main() {
         final SpyRunner runner = .new(hermetic(temp));
         final Origin origin = await .make(temp, runner);
         // The pin comes first, a package that resolves, so the load fetches.
-        Commit parent = await origin.commit(
+        Commit parent = await origin.onMain(
           null,
           _heldFiles(.resolves, root, -1),
         );
         final GitCodebase app = codebaseOf(origin, parent, root: root);
         final List<Commit> commits = [];
         for (final (int i, _Held held) in history.indexed) {
-          parent = await origin.commit(parent, _heldFiles(held, root, i));
+          parent = await origin.onMain(parent, _heldFiles(held, root, i));
           commits.add(parent);
         }
-        await origin.ref('refs/heads/main', parent);
         await writeManifest(atRoot(temp), [app]);
         final Muster muster = switch (await loaderIn(temp, runner).load()) {
           Loaded(:final Muster muster) => muster,

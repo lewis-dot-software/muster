@@ -164,8 +164,7 @@ void main() {
       await inTemp((Directory temp) async {
         final _Bench bench = await .make(temp);
         final Map<String, String> files = _pinFiles(pool, seed);
-        final Commit pin = await bench.origin.commit(null, files);
-        await bench.origin.ref('refs/heads/main', pin);
+        final Commit pin = await bench.origin.onMain(null, files);
         final Commit other = await bench.origin.commit(null, {
           ...packageFiles('app'),
           'lib/elsewhere.dart': 'elsewhere\n',
@@ -261,8 +260,7 @@ void main() {
       );
       await inTemp((Directory temp) async {
         final _Bench bench = await .make(temp);
-        final Commit pin = await bench.origin.commit(null, _pinFiles({0}, 0));
-        await bench.origin.ref('refs/heads/main', pin);
+        final Commit pin = await bench.origin.onMain(null, _pinFiles({0}, 0));
         final GitCodebase codebase = codebaseOf(bench.origin, pin);
         await bench.checkouts.checkout(Git(codebase), bench.locks);
         final Map<String, String> wrote = {
@@ -294,8 +292,7 @@ void main() {
     (Draw draw) async {
       await inTemp((Directory temp) async {
         final _Bench bench = await .make(temp);
-        final Commit pin = await bench.origin.commit(null, _pinFiles({0}, 0));
-        await bench.origin.ref('refs/heads/main', pin);
+        final Commit pin = await bench.origin.onMain(null, _pinFiles({0}, 0));
         final GitCodebase codebase = codebaseOf(bench.origin, pin);
         final Checkout made = await bench.checkouts.checkout(
           Git(codebase),

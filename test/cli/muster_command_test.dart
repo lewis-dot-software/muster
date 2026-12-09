@@ -36,11 +36,10 @@ void main() {
   test('the muster command locks then fetches a git codebase that holds no '
       'lock of its own, exiting 0 with its row Fetched', () async {
     final Origin origin = await .make(temp, .new(hermetic(temp), host));
-    final Commit pin = await origin.commit(
+    final Commit pin = await origin.onMain(
       null,
       packageFiles('app', locked: false),
     );
-    await origin.ref('refs/heads/main', pin);
     final GitCodebase app = codebaseOf(origin, pin);
     await writeManifest(atRoot(temp), [app]);
     final ProcessResult locked = await muster(['lock']);

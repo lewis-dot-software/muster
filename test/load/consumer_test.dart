@@ -59,12 +59,11 @@ void main() {
       final Map<String, String> environment = hermetic(temp);
       final Runner runner = .new(environment, host);
       final Origin origin = await .make(temp, runner);
-      final Commit app = await origin.commit(null, packageFiles('app'));
+      final Commit app = await origin.onMain(null, packageFiles('app'));
       final Commit bench = await origin.commit(
         null,
         packageFiles('bench', locked: false),
       );
-      await origin.ref('refs/heads/main', app);
       await origin.ref('refs/heads/bench', bench);
       final GitCodebase benchCodebase = codebaseOf(
         origin,

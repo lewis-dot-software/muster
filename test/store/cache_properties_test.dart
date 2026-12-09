@@ -55,9 +55,8 @@ final Gen<_Shape> _shape = .build(
 Future<List<Commit>> _main(Origin origin, _Shape shape) async {
   final List<Commit> main = [];
   for (int i = 0; i < shape.main; i++) {
-    main.add(await origin.commit(main.lastOrNull));
+    main.add(await origin.onMain(main.lastOrNull));
   }
-  await origin.ref('refs/heads/main', main.last);
   return main;
 }
 
@@ -136,7 +135,7 @@ void main() {
       await cacheIn(temp, runner).clone(origin.url, first);
       // A commit the origin gains after the fetch, so a fetch would bring
       // something.
-      await origin.ref('refs/heads/main', await origin.commit(main.last));
+      await origin.onMain(main.last);
       runner.commands.clear();
       await cacheIn(temp, runner).clone(origin.url, second);
       expect(runner.fetched, isFalse);
@@ -171,8 +170,7 @@ void main() {
         runner,
         .new(testLocker, () async => fail('a held claim was waited on')),
       );
-      final Commit pin = await origin.commit();
-      await origin.ref('refs/heads/main', pin);
+      final Commit pin = await origin.onMain();
       if (warm) {
         await cache.clone(origin.url, pin);
       }

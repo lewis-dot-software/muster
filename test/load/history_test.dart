@@ -76,7 +76,7 @@ void main() {
     );
     final Commit pin = await origin.commit(merged, packageFiles('app'));
     // A commit past the pin, which no history up to the pin holds.
-    await origin.ref('refs/heads/main', await origin.commit(pin));
+    await origin.onMain(pin);
     final History history = await historyOf(
       await loaded([codebaseOf(origin, pin)]),
       'app',
@@ -123,13 +123,12 @@ void main() {
       {'lib/a.dart': 'a 1\n', 'lib/b/c.dart': 'c 1\n', 'x*': '1\n', 'xy': ''},
     ]) {
       commits.add(
-        await origin.commit(commits.lastOrNull, {
+        await origin.onMain(commits.lastOrNull, {
           ...packageFiles('app'),
           ...files,
         }),
       );
     }
-    await origin.ref('refs/heads/main', commits.last);
     final History history = await historyOf(
       await loaded([codebaseOf(origin, commits.last)]),
       'app',
@@ -171,13 +170,12 @@ void main() {
       'removed.txt': 'removed\n',
       'lib/moved.dart': 'moved\n',
     });
-    final Commit after = await origin.commit(before, {
+    final Commit after = await origin.onMain(before, {
       'kept.txt': 'kept\n',
       'changed.txt': 'after\n',
       'added/deep/file.txt': 'added\n',
       'lib/renamed.dart': 'moved\n',
     });
-    await origin.ref('refs/heads/main', after);
     final History history = await historyOf(
       await loaded([codebaseOf(origin, after)]),
       'app',
@@ -199,8 +197,7 @@ void main() {
 
   test('a commit the clone lacks is a ReadFailed carrying git\'s failure, '
       'and a negative count is a bug', () async {
-    final Commit pin = await origin.commit(null, packageFiles('app'));
-    await origin.ref('refs/heads/main', pin);
+    final Commit pin = await origin.onMain(null, packageFiles('app'));
     final History history = await historyOf(
       await loaded([codebaseOf(origin, pin)]),
       'app',
@@ -230,13 +227,12 @@ void main() {
   test("a history opens on a clone the load did not leave, cloning it, and "
       'reads past an object directory its environment names', () async {
     final Commit first = await origin.commit(null, packageFiles('app'));
-    final Commit pin = await origin.commit(first, packageFiles('app'));
-    await origin.ref('refs/heads/main', pin);
+    final Commit pin = await origin.onMain(first, packageFiles('app'));
     final Origin other = await .make(
       await .new(p.join(temp.path, 'other')).create(),
       runner,
     );
-    await other.ref('refs/heads/main', await other.commit());
+    await other.onMain();
     final GitCodebase app = codebaseOf(origin, pin);
     final Muster muster = await loaded(
       [app],
@@ -259,8 +255,7 @@ void main() {
       ...hermetic(temp),
       ...pubVariables(temp, server),
     });
-    final Commit pin = await origin.commit(null, packageFiles('app'));
-    await origin.ref('refs/heads/main', pin);
+    final Commit pin = await origin.onMain(null, packageFiles('app'));
     await writeFile(
       atRoot(temp),
       renderManifest([
@@ -294,12 +289,11 @@ void main() {
 
   test('a history whose pin its URL no longer reaches is HistoryFailed with '
       'PinMissing, and one whose git cannot start with Unstartable', () async {
-    final Commit pin = await origin.commit(null, packageFiles('app'));
-    await origin.ref('refs/heads/main', pin);
+    final Commit pin = await origin.onMain(null, packageFiles('app'));
     final GitCodebase app = codebaseOf(origin, pin);
     final Muster muster = await loaded([app]);
     await Directory(cloneOf(temp, app).path).delete(recursive: true);
-    await origin.ref('refs/heads/main', await origin.commit());
+    await origin.onMain();
     expect(
       await muster.history(app.name),
       isA<HistoryFailed>().having(
@@ -323,8 +317,7 @@ void main() {
     test("a history's opening waits on a load's claim on its clone, in "
         'apart ${apart.name}, running no command until the load lets it '
         'go', () async {
-      final Commit pin = await origin.commit(null, packageFiles('app'));
-      await origin.ref('refs/heads/main', pin);
+      final Commit pin = await origin.onMain(null, packageFiles('app'));
       final GitCodebase app = codebaseOf(origin, pin);
       final String manifest = atRoot(temp);
       await writeManifest(manifest, [app]);

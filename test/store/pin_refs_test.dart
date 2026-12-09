@@ -26,13 +26,6 @@ void main() {
 
   tearDown(() => temp.delete(recursive: true));
 
-  /// A commit on `main`, at its tip.
-  Future<Commit> onMain([Commit? parent]) async {
-    final Commit commit = await origin.commit(parent);
-    await origin.ref('refs/heads/main', commit);
-    return commit;
-  }
-
   /// Runs git's collection on [clone] as `gc --auto` does once every
   /// unreachable object is past `gc.pruneExpire`.
   Future<void> collect(ClonePath clone) => runner.run((
@@ -42,9 +35,9 @@ void main() {
 
   test('a pin its URL dropped stays in its clone after a fetch and git\'s '
       'collection', () async {
-    final Commit pin = await onMain();
+    final Commit pin = await origin.onMain();
     await cache.clone(origin.url, pin);
-    final Commit rewritten = await onMain();
+    final Commit rewritten = await origin.onMain();
     final ClonePath clone = await cache.clone(origin.url, rewritten);
     await collect(clone);
     expect(await holds(clone.path, pin, runner), isTrue);
@@ -55,10 +48,10 @@ void main() {
 
   test('a commit reached alone, its URL dropping it, is collected and then '
       'missing', () async {
-    final Commit pin = await onMain();
-    final Commit reached = await onMain(pin);
+    final Commit pin = await origin.onMain();
+    final Commit reached = await origin.onMain(pin);
     await cache.reaching(origin.url, reached);
-    final Commit rewritten = await onMain(pin);
+    final Commit rewritten = await origin.onMain(pin);
     final ClonePath clone = await cache.clone(origin.url, rewritten);
     await collect(clone);
     expect(await holds(clone.path, reached, runner), isFalse);

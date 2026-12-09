@@ -99,11 +99,10 @@ void main() {
             );
             commits.add(parent);
           }
-          final Commit pin = await origin.commit(
+          final Commit pin = await origin.onMain(
             parent,
             _leafFiles(.caret, '1.0.0', server),
           );
-          await origin.ref('refs/heads/main', pin);
           final GitCodebase app = codebaseOf(origin, pin, lock: lock);
           await writeManifest(atRoot(temp), [app]);
           switch (lock) {

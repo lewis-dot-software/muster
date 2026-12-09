@@ -53,22 +53,18 @@ void main() {
     return temporary;
   }
 
-  /// A commit on `main`, at its tip.
-  Future<Commit> onMain([Commit? parent]) async {
-    final Commit commit = await origin.commit(parent);
-    await origin.ref('refs/heads/main', commit);
-    return commit;
-  }
-
   test('a pin on the default branch is in its clone after one call', () async {
-    final Commit pin = await onMain();
+    final Commit pin = await origin.onMain();
     final ClonePath clone = await cache.clone(origin.url, pin);
     expect(await holds(clone.path, pin, runner), isTrue);
     expect(clone, ClonePath.of(cache.directory, origin.url));
   });
 
   test('a clone is bare, with no files of its pin checked out', () async {
-    final ClonePath clone = await cache.clone(origin.url, await onMain());
+    final ClonePath clone = await cache.clone(
+      origin.url,
+      await origin.onMain(),
+    );
     final String bare = (await runner.run((
       executable: .git,
       arguments: [
@@ -81,7 +77,7 @@ void main() {
   });
 
   test('a second call starts no fetch, and needs no origin', () async {
-    final Commit pin = await onMain();
+    final Commit pin = await origin.onMain();
     final ClonePath first = await cache.clone(origin.url, pin);
     await origin.directory.delete(recursive: true);
     runner.commands.clear();
@@ -92,9 +88,9 @@ void main() {
   test(
     'a pin the clone lacks is fetched, every branch and tag with it',
     () async {
-      final Commit first = await onMain();
+      final Commit first = await origin.onMain();
       await cache.clone(origin.url, first);
-      final Commit later = await onMain(first);
+      final Commit later = await origin.onMain(first);
       final Commit side = await origin.commit();
       await origin.tag('side', side, annotated: false);
       final ClonePath clone = await cache.clone(origin.url, later);
@@ -104,7 +100,7 @@ void main() {
   );
 
   test('a branch named under one the URL deleted is still reached', () async {
-    final Commit first = await onMain();
+    final Commit first = await origin.onMain();
     await origin.ref('refs/heads/release', first);
     await cache.clone(origin.url, first);
     await origin.delete('refs/heads/release');
@@ -115,15 +111,15 @@ void main() {
   });
 
   test('a branch moved by force still brings its new tip', () async {
-    await cache.clone(origin.url, await onMain());
-    final Commit rewritten = await onMain();
+    await cache.clone(origin.url, await origin.onMain());
+    final Commit rewritten = await origin.onMain();
     final ClonePath clone = await cache.clone(origin.url, rewritten);
     expect(await holds(clone.path, rewritten, runner), isTrue);
   });
 
   test('two codebases of one URL share its clone, and another spelling of the '
       'same repo takes a clone of its own', () async {
-    final Commit pin = await onMain();
+    final Commit pin = await origin.onMain();
     final ClonePath one = await cache.clone(origin.url, pin);
     expect(await cache.clone(origin.url, pin), one);
     final ClonePath other = await cache.clone(
@@ -140,15 +136,14 @@ void main() {
       runner,
       format: .sha256,
     );
-    final Commit pin = await sha256.commit();
-    await sha256.ref('refs/heads/main', pin);
+    final Commit pin = await sha256.onMain();
     final ClonePath clone = await cache.clone(sha256.url, pin);
     expect(await holds(clone.path, pin, runner), isTrue);
   });
 
   test('a pin of the other hash\'s length leaves a clone the right pin still '
       'reaches', () async {
-    final Commit pin = await onMain();
+    final Commit pin = await origin.onMain();
     await expectLater(
       cache.clone(origin.url, .parse('a' * 64)!),
       throwsA(storeFault(isA<PinMissing>())),
@@ -160,7 +155,7 @@ void main() {
   test(
     'a pin on no branch or tag of its URL is missing, naming both',
     () async {
-      await onMain();
+      await origin.onMain();
       final Commit pin = .parse('0' * 40)!;
       await expectLater(
         cache.clone(origin.url, pin),
@@ -178,7 +173,7 @@ void main() {
   test(
     'a commit reachable from no ref is missing, though its URL holds it',
     () async {
-      await onMain();
+      await origin.onMain();
       final Commit loose = await origin.commit();
       await expectLater(
         cache.clone(origin.url, loose),
@@ -188,7 +183,7 @@ void main() {
   );
 
   test('an annotated tag\'s own hash is no commit, and is missing', () async {
-    final Commit main = await onMain();
+    final Commit main = await origin.onMain();
     await origin.tag('v1', main, annotated: true);
     final Commit tag = .parse(await origin.resolve('refs/tags/v1'))!;
     expect(tag, isNot(main));
@@ -226,8 +221,7 @@ void main() {
       throwsA(storeFault(isA<CommandFailed>())),
     );
     final Origin made = await .make(await later.create(), runner);
-    final Commit pin = await made.commit();
-    await made.ref('refs/heads/main', pin);
+    final Commit pin = await made.onMain();
     final ClonePath clone = await cache.clone(url, pin);
     expect(await holds(clone.path, pin, runner), isTrue);
   });
@@ -237,7 +231,7 @@ void main() {
     final ClonePath clone = .of(cache.directory, origin.url);
     await File(clone.path).create(recursive: true);
     await expectLater(
-      cache.clone(origin.url, await onMain()),
+      cache.clone(origin.url, await origin.onMain()),
       throwsA(
         storeFault(
           isA<StoreFailed>().having(
@@ -254,7 +248,7 @@ void main() {
 
   test('a temporary clone its own URL\'s make left is removed, and the clone '
       'made afresh', () async {
-    final Commit pin = await onMain();
+    final Commit pin = await origin.onMain();
     await leftFor(origin.url);
     final ClonePath clone = await cache.clone(origin.url, pin);
     expect(await holds(clone.path, pin, runner), isTrue);
@@ -263,7 +257,7 @@ void main() {
 
   test('a temporary clone with no token its own URL\'s make left is removed, '
       'and the clone made afresh', () async {
-    final Commit pin = await onMain();
+    final Commit pin = await origin.onMain();
     final ClonePath clone = .of(cache.directory, origin.url);
     await File(p.join('${clone.path}.partial', 'HEAD')).create(recursive: true);
     await cache.clone(origin.url, pin);
@@ -279,8 +273,7 @@ void main() {
       throwsA(storeFault(isA<CommandFailed>())),
     );
     final Origin made = await .make(await later.create(), runner);
-    final Commit pin = await made.commit();
-    await made.ref('refs/heads/main', pin);
+    final Commit pin = await made.onMain();
     final ClonePath clone = await cache.clone(url, pin);
     final List<String> temporaries = [
       for (final Command command in runner.commands)
@@ -298,7 +291,7 @@ void main() {
 
   test('a temporary clone another URL\'s make left, its claim held by no '
       'one, is removed by a clone the cache already holds', () async {
-    final Commit pin = await onMain();
+    final Commit pin = await origin.onMain();
     await cache.clone(origin.url, pin);
     final String left = await leftFor(.parse('https://example.com/left.git')!);
     runner.commands.clear();
@@ -324,7 +317,7 @@ void main() {
       runner,
       .new(testLocker, () async => fail('a held claim was waited on')),
     );
-    await neverWaiting.clone(origin.url, await onMain());
+    await neverWaiting.clone(origin.url, await origin.onMain());
     expect(await cached(), contains(left));
     go.complete();
     await holder;
@@ -345,7 +338,10 @@ void main() {
       await Directory(p.join(cache.directory.path, other))
           .create(recursive: true);
     }
-    final ClonePath clone = await cache.clone(origin.url, await onMain());
+    final ClonePath clone = await cache.clone(
+      origin.url,
+      await origin.onMain(),
+    );
     expect(
       await cached(),
       unorderedEquals([...others, p.basename(clone.path)]),
@@ -365,7 +361,7 @@ void main() {
     await chmod('555', locked);
     try {
       await expectLater(
-        cache.clone(origin.url, await onMain()),
+        cache.clone(origin.url, await origin.onMain()),
         throwsA(
           storeFault(
             isA<StoreFailed>().having(
@@ -392,7 +388,7 @@ void main() {
       .new(testLocker),
     );
     await expectLater(
-      blocked.clone(origin.url, await onMain()),
+      blocked.clone(origin.url, await origin.onMain()),
       throwsA(
         storeFault(
           isA<StoreFailed>().having(
@@ -427,9 +423,8 @@ void main() {
     () async {
       final Directory mine = await .new(p.join(temp.path, 'mine')).create();
       final Origin other = await .make(mine, runner);
-      final Commit own = await other.commit();
-      await other.ref('refs/heads/main', own);
-      final Commit pin = await onMain();
+      final Commit own = await other.onMain();
+      final Commit pin = await origin.onMain();
       final ClonePath clone = await cacheIn(
         temp,
         .new({
@@ -449,7 +444,7 @@ void main() {
       final Map<String, String> environment = hermetic(temp);
       await File(environment['GIT_CONFIG_GLOBAL']!)
           .writeAsString('[safe]\n\tbareRepository = explicit\n');
-      final Commit pin = await onMain();
+      final Commit pin = await origin.onMain();
       final ClonePath clone = await cacheIn(
         temp,
         .new(environment, host),

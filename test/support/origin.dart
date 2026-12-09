@@ -78,6 +78,17 @@ class Origin {
     Map<String, String> files = const {},
   ]) => merge([?parent], files);
 
+  /// A new commit made as [commit] makes one from [parent] and [files], with
+  /// `refs/heads/main` set at it.
+  Future<Commit> onMain([
+    Commit? parent,
+    Map<String, String> files = const {},
+  ]) async {
+    final Commit made = await commit(parent, files);
+    await ref('refs/heads/main', made);
+    return made;
+  }
+
   /// A new commit, its parents [parents] in order, holding [files] as
   /// [commit]'s do.
   Future<Commit> merge(

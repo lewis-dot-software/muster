@@ -46,13 +46,12 @@ void main() {
     final List<Commit> commits = [];
     Commit? parent;
     for (int i = 0; i < 3; i++) {
-      parent = await origin.commit(parent, {
+      parent = await origin.onMain(parent, {
         ...packageFiles('app', at: root),
         'only$i.txt': 'commit $i\n',
       });
       commits.add(parent);
     }
-    await origin.ref('refs/heads/main', commits.last);
     return (codebaseOf(origin, commits.last, root: root), commits);
   }
 
@@ -197,7 +196,7 @@ void main() {
         ...hermetic(temp),
         ...pubVariables(temp, server),
       });
-      final Commit commit = await origin.commit(null, {
+      final Commit commit = await origin.onMain(null, {
         'pubspec.yaml': hostedPubspec(
           'app',
           '1.0.0',
@@ -205,7 +204,6 @@ void main() {
         ),
         'pubspec.lock': servedLock('leaf', '1.0.0', server),
       });
-      await origin.ref('refs/heads/main', commit);
       final Muster muster = await loaded([
         codebaseOf(origin, commit, lock: lock),
       ], by: pub);
@@ -254,14 +252,13 @@ void main() {
       ...pubVariables(temp, server),
     });
     final (GitCodebase app, _) = await history();
-    final Commit hosting = await origin.commit(app.commit, {
+    final Commit hosting = await origin.onMain(app.commit, {
       'pubspec.yaml': hostedPubspec(
         'app',
         '1.0.0',
         dependencies: {'leaf': '^1.0.0'},
       ),
     });
-    await origin.ref('refs/heads/main', hosting);
     final Muster muster = await loaded([app], by: pub);
     final Scratch scratch = await scratchOf(muster, 'app');
     expect(
@@ -331,14 +328,13 @@ void main() {
         'PUB_MAX_HTTP_RETRIES': '0',
       });
       final (GitCodebase app, _) = await history();
-      final Commit hosting = await origin.commit(app.commit, {
+      final Commit hosting = await origin.onMain(app.commit, {
         'pubspec.yaml': hostedPubspec(
           'app',
           '1.0.0',
           dependencies: {'leaf': '^1.0.0'},
         ),
       });
-      await origin.ref('refs/heads/main', hosting);
       final Muster muster = await loaded([app], by: pub);
       final Scratch scratch = await scratchOf(muster, 'app');
       expect(
@@ -369,13 +365,12 @@ void main() {
       'GIT_TERMINAL_PROMPT': '0',
     });
     final (GitCodebase app, _) = await history();
-    final Commit hosting = await origin.commit(app.commit, {
+    final Commit hosting = await origin.onMain(app.commit, {
       'pubspec.yaml':
           '${pubspecOf('app')}dependencies:\n'
           '  leaf:\n'
           '    git: http://127.0.0.1:$port/leaf.git\n',
     });
-    await origin.ref('refs/heads/main', hosting);
     final Muster muster = await loaded([app], by: pub);
     final Scratch scratch = await scratchOf(muster, 'app');
     expect(
@@ -420,11 +415,10 @@ void main() {
       'StoreFailed, the scratch at the commit', () async {
     final (GitCodebase app, List<Commit> commits) = await history();
     // A directory where the checkout's lock is written, so the write fails.
-    final Commit blocked = await origin.commit(commits.last, {
+    final Commit blocked = await origin.onMain(commits.last, {
       ...packageFiles('app', locked: false),
       'pubspec.lock/kept.txt': '',
     });
-    await origin.ref('refs/heads/main', blocked);
     final Muster muster = await loaded([app]);
     final Scratch scratch = await scratchOf(muster, 'app', lock: .checkout);
     expect(

@@ -268,17 +268,14 @@ void main() {
     await inTemp((Directory temp) async {
       final SpyRunner runner = .new(hermetic(temp));
       final Origin origin = await .make(temp, runner);
-      final Commit commit = await origin.commit(null, packageFiles('app'));
-      switch (fault) {
-        case .pinMissing:
-          break;
-        case .notNamed ||
-            .unstartable ||
-            .notARepo ||
-            .cacheBlocked ||
-            .tempBlocked:
-          await origin.ref('refs/heads/main', commit);
-      }
+      final Commit commit = switch (fault) {
+        .pinMissing => await origin.commit(null, packageFiles('app')),
+        .notNamed ||
+        .unstartable ||
+        .notARepo ||
+        .cacheBlocked ||
+        .tempBlocked => await origin.onMain(null, packageFiles('app')),
+      };
       final GitCodebase app = codebaseOf(origin, commit);
       await writeManifest(atRoot(temp), [
         switch (fault) {
@@ -393,8 +390,7 @@ void main() {
           ...pubVariables(temp, server),
         });
         final Origin origin = await .make(temp, runner);
-        final Commit commit = await origin.commit(null, packageFiles('app'));
-        await origin.ref('refs/heads/main', commit);
+        final Commit commit = await origin.onMain(null, packageFiles('app'));
         final List<Entry> entries = [];
         final List<CodebaseName> hostedNames = [];
         final List<bool> taken = hosted.take(4).toList();
@@ -437,13 +433,12 @@ void main() {
         final SpyRunner runner = .new(hermetic(temp));
         final Origin origin = await .make(temp, runner);
         final Map<String, String> files = _gaveFiles(gave);
-        final Commit pin = await origin.commit(null, files);
-        switch (gave) {
-          case .pinMissing:
-            break;
-          case .fetched || .unlocked || .resolveFailed:
-            await origin.ref('refs/heads/main', pin);
-        }
+        final Commit pin = switch (gave) {
+          .pinMissing => await origin.commit(null, files),
+          .fetched ||
+          .unlocked ||
+          .resolveFailed => await origin.onMain(null, files),
+        };
         final GitCodebase app = codebaseOf(origin, pin);
         await writeManifest(atRoot(temp), [app]);
         final Load load = await loaderIn(temp, runner).load();
@@ -490,8 +485,7 @@ void main() {
       final SpyRunner runner = .new(hermetic(temp));
       final Origin origin = await .make(temp, runner);
       final Commit pin = await origin.commit(null, _commitFiles(0, {}));
-      final Commit next = await origin.commit(pin, _commitFiles(1, {0}));
-      await origin.ref('refs/heads/main', next);
+      final Commit next = await origin.onMain(pin, _commitFiles(1, {0}));
       final GitCodebase app = codebaseOf(origin, pin);
       await writeManifest(atRoot(temp), [app]);
       final Muster muster = switch (await loaderIn(temp, runner).load()) {
@@ -558,13 +552,11 @@ void main() {
       }
       final SpyRunner runner = .new(hermetic(temp));
       final Origin origin = await .make(temp, runner);
-      final Commit pin = await origin.commit(null, packageFiles('app'));
-      switch (failing) {
-        case .pinMissing:
-          break;
-        case .unstartable || .worktreeAdd:
-          await origin.ref('refs/heads/main', pin);
-      }
+      final Commit pin = switch (failing) {
+        .pinMissing => await origin.commit(null, packageFiles('app')),
+        .unstartable ||
+        .worktreeAdd => await origin.onMain(null, packageFiles('app')),
+      };
       final GitCodebase app = codebaseOf(origin, pin);
       await writeManifest(atRoot(temp), [app]);
       final Muster muster = switch (await loaderIn(temp, runner).load()) {
@@ -621,9 +613,8 @@ Future<void> _waitOnLoad(Apart apart, _Act act) =>
       final String at = 'apart ${apart.name}, act ${act.name}';
       final SpyRunner runner = .new(hermetic(temp));
       final Origin origin = await .make(temp, runner);
-      final Commit pin = await origin.commit(null, packageFiles('app'));
+      final Commit pin = await origin.onMain(null, packageFiles('app'));
       final Commit later = await origin.commit(pin, packageFiles('app'));
-      await origin.ref('refs/heads/main', pin);
       final GitCodebase app = codebaseOf(origin, pin);
       final String manifest = atRoot(temp);
       await writeManifest(manifest, [app]);

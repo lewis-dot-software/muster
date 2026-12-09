@@ -113,7 +113,7 @@ void main() {
       }
       final Commit pin = commits.last;
       // A commit past the pin, which its history never lists.
-      await origin.ref('refs/heads/main', await origin.commit(pin));
+      await origin.onMain(pin);
       await writeManifest(atRoot(temp), [codebaseOf(origin, pin)]);
       final Muster muster = switch (await loaderIn(temp, runner).load()) {
         Loaded(:final Muster muster) => muster,

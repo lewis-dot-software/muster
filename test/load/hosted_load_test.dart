@@ -33,8 +33,7 @@ void main() {
     server = await .start();
     runner = .new({...hermetic(temp), ...pubVariables(temp, server)});
     final Origin origin = await .make(temp, runner);
-    final Commit pin = await origin.commit(null, packageFiles('app'));
-    await origin.ref('refs/heads/main', pin);
+    final Commit pin = await origin.onMain(null, packageFiles('app'));
     app = codebaseOf(origin, pin);
     final Commit unlocked = await origin.commit(
       null,
