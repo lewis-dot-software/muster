@@ -49,6 +49,14 @@ void main() {
     'Operation timed out',
     'Network is unreachable',
     'HandshakeException: Connection terminated during handshake',
+    'Downloaded archive for b-1.0.0 had wrong content-hash.',
+    'Package archive for b 1.0.0 downloaded from '
+        '"http://127.0.0.1:8131/packages/b/versions/1.0.0.tar.gz" has '
+        '"x-goog-hash: crc32c=0", which doesn\'t match the checksum of the '
+        'archive downloaded.',
+    'Package archive "b-1.0.0.tar.gz" has a malformed CRC32C checksum in its '
+        'response headers',
+    'Failed to extract `/tmp/pub_x/b-1.0.0.tar.gz`: Filter error, bad data.',
   ]) {
     test('gives the line pub writes for a host that failed it: $line', () {
       expect(hostFailureLine('Resolving dependencies...\n$line\n'), line);

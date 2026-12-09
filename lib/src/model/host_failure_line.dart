@@ -29,14 +29,27 @@ final List<RegExp> _failed = [
   .new(r'The requested URL returned error: (?:408|429|5\d\d)$'),
 ];
 
+/// The lines `pub get` writes where a host served a package archive pub
+/// would not take: one whose bytes its listing's content-hash or its
+/// `x-goog-hash` checksum does not name, one whose checksum header pub could
+/// not read, or one pub could not extract.
+final List<RegExp> _corrupt = [
+  .new(r'^Downloaded archive for \S+ had wrong content-hash\.$'),
+  .new(r'^Package archive for .+ downloaded from ".+" has "x-goog-hash: '),
+  .new(r'^Package archive ".+" has a malformed CRC32C checksum '),
+  .new(r'^Failed to extract `.+`: '),
+];
+
 /// The first line of a toolchain's `pub get` [stderr] that says a host did
-/// not answer it or answered with its own failure, trimmed, or null where
-/// none does.
+/// not answer it, answered with its own failure or served an archive pub
+/// would not take, trimmed, or null where none does.
 String? hostFailureLine(String stderr) {
   for (final String line in stderr.split('\n')) {
     final String trimmed = line.trim();
     if (_unreached.any(trimmed.contains) ||
-        _failed.any((RegExp failed) => failed.hasMatch(trimmed))) {
+        _failed
+            .followedBy(_corrupt)
+            .any((RegExp failed) => failed.hasMatch(trimmed))) {
       return trimmed;
     }
   }

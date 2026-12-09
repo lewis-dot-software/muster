@@ -286,6 +286,71 @@ void main() {
     expect(await scratch.dispose(), isA<Disposed>());
   });
 
+  for (final (String why, void Function(PackageServer) fault, Matcher said) in [
+    (
+      'serves an archive its listing\'s hash does not name',
+      (PackageServer server) => server.misHash('leaf'),
+      equals('Downloaded archive for leaf-1.0.0 had wrong content-hash.'),
+    ),
+    (
+      'serves an archive nothing can extract',
+      (PackageServer server) => server.breakArchive('leaf'),
+      allOf(
+        startsWith('Failed to extract `'),
+        contains('leaf-1.0.0.tar.gz`: '),
+      ),
+    ),
+    (
+      'names a checksum its archive does not have',
+      (PackageServer server) => server.checksum('leaf', 'crc32c=AAAAAA=='),
+      allOf(
+        startsWith('Package archive for leaf 1.0.0 downloaded from "'),
+        contains('has "x-goog-hash: crc32c=0"'),
+      ),
+    ),
+    (
+      'names a checksum pub cannot read',
+      (PackageServer server) => server.checksum('leaf', 'crc32c=?'),
+      equals(
+        'Package archive "leaf-1.0.0.tar.gz" has a malformed CRC32C '
+        'checksum in its response headers',
+      ),
+    ),
+  ]) {
+    test('a move whose host $why is HostFailed, naming the line pub wrote, '
+        'the scratch at the commit', () async {
+      final PackageServer server = await .start();
+      addTearDown(server.close);
+      serveLeaf(server, 'leaf', '1.0.0');
+      fault(server);
+      final SpyRunner pub = .new({
+        ...hermetic(temp),
+        ...pubVariables(temp, server),
+        // pub retries a bad archive with backoff, which tells this test
+        // nothing.
+        'PUB_MAX_HTTP_RETRIES': '0',
+      });
+      final (GitCodebase app, _) = await history();
+      final Commit hosting = await origin.commit(app.commit, {
+        'pubspec.yaml': hostedPubspec(
+          'app',
+          '1.0.0',
+          dependencies: {'leaf': '^1.0.0'},
+        ),
+      });
+      await origin.ref('refs/heads/main', hosting);
+      final Muster muster = await loaded([app], by: pub);
+      final Scratch scratch = await scratchOf(muster, 'app');
+      expect(
+        await scratch.move(hosting),
+        isA<HostFailed>().having((HostFailed h) => h.line, 'line', said),
+      );
+      expect(await headOf(scratch.package.path, runner), hosting.hash);
+      expect(await resolvedAt(scratch.package.path), isFalse);
+      expect(await scratch.dispose(), isA<Disposed>());
+    });
+  }
+
   test('a move whose git dependency\'s host refuses its connection is '
       'HostFailed, naming the line git wrote', () async {
     final ServerSocket server = await .bind(InternetAddress.loopbackIPv4, 0);

@@ -43,7 +43,7 @@ The move returns a `Move`:
 | `Moved` | The scratch is at the commit, its package resolved |
 | `NoPackage` | The scratch is at the commit, which holds no `pubspec.yaml` at the codebase's `root`, so nothing is resolved |
 | `Unresolved` | The scratch is at the commit, but its package did not resolve, the toolchain failing on the commit's own packages, for `failure`, its `CommandFailed` |
-| `HostFailed` | The scratch is at the commit, but a host failed its resolve: pub.dev or a git host did not answer, dropped the connection, answered with what pub could not read, or answered with a timeout, a rate limit or a server's error. It carries `failure`, the toolchain's `CommandFailed`, and `line`, the first line of its standard error that says so |
+| `HostFailed` | The scratch is at the commit, but a host failed its resolve: pub.dev or a git host did not answer, dropped the connection, answered with what pub could not read, answered with a timeout, a rate limit or a server's error, or served a package archive pub would not take, whose bytes its hash or checksum does not name or that will not extract. It carries `failure`, the toolchain's `CommandFailed`, and `line`, the first line of its standard error that says so |
 | `MoveFailed` | The move failed for `failure`, an `ActFailure`: the scratch could not be moved, or its resolve could not run, the toolchain not starting or a file act failing. The scratch is left where the failure left it |
 
 A resolve that fails at an older commit is an outcome, never a skip, so a replay reads `Unresolved` as that commit's own result, and `HostFailed` and `MoveFailed` as saying nothing of the commit. No checkout is touched by a move.

@@ -33,9 +33,10 @@ final class Unresolved extends Move {
 
 /// A scratch at the commit it was moved to, whose package's resolve a host
 /// failed: pub.dev or a git host did not answer, dropped the connection,
-/// answered with what pub could not read, or answered with its own failure,
-/// a timeout, a rate limit or a server's error. It says nothing of the
-/// commit.
+/// answered with what pub could not read, answered with its own failure,
+/// a timeout, a rate limit or a server's error, or served a package archive
+/// pub would not take, whose bytes its hash or checksum does not name or
+/// that will not extract. It says nothing of the commit.
 final class HostFailed extends Move {
   /// The move whose resolve failed for [failure], whose standard error says
   /// in [line] that a host failed it.
