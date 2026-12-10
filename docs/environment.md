@@ -34,4 +34,6 @@ Deleting `.dart_tool/muster/` or the cache is safe while no load runs, and costs
 
 The suite passes on macOS and on Linux, and `.gitea/workflows/check.yml` runs it on Linux on every push, as a user other than root, on Dart stable with Flutter beside it. Windows is untested.
 
-It needs a clone, the Dart SDK, `git`, which muster runs for every git codebase, and the network, which its quickstart and pub.dev tests reach. A test that needs `flutter` or an `sshd` skips where the tool is absent, naming it. A Flutter freshly unpacked from its archive, at the first pub run of any `flutter` command where `PUB_CACHE` is unset, `flutter test` among them, replaces each package of its archive your pub cache holds, under any test compiling from it, so run `flutter pub get` once before the suite.
+It needs a clone, the Dart SDK, `git`, which muster runs for every git codebase, and the network, which its quickstart and pub.dev tests reach. A test that needs `flutter` or an `sshd` skips where the tool is absent, naming it.
+
+On a Flutter freshly unpacked from its archive, run `flutter pub get` once before the suite. Its first pub run where `PUB_CACHE` is unset, by any `flutter` command, `flutter test` among them, replaces the packages your pub cache holds from its archive, and breaks any test compiling from them at that moment.

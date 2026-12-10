@@ -85,7 +85,7 @@ class Loader implements Loads {
   /// goes on to the next. Another load acting on a codebase's clone or
   /// checkout is waited on, never acted beside. The [Loaded] carries each
   /// codebase's entry as its manifest names it, and the [Muster] that makes
-  /// a scratch of each git codebase the manifests name.
+  /// a scratch of each git codebase the manifests name and opens its history.
   @override
   Future<Load> load({List<String> named = const [], String? root}) async {
     final _Read read;
