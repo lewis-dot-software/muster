@@ -5,6 +5,7 @@ import '../model/git_codebase.dart';
 import '../model/locks_directory.dart';
 import '../model/manifest_entry.dart';
 import '../model/move_seed.dart';
+import '../model/pub_cache_holding.dart';
 import '../model/scratch_lock.dart';
 import '../model/scratch_path.dart';
 import '../store/histories.dart';
@@ -48,6 +49,25 @@ final class Muster {
   /// throws but a bug.
   static Future<Load> load({List<String> manifests = const [], String? root}) =>
       const ProcessLoads().load(named: manifests, root: root);
+
+  /// [act] run holding muster's claim on pub's cache, the one every resolve
+  /// and unpack of a load or a scratch holds, so a consumer's own resolve
+  /// never runs beside one, nor beside another consumer's that holds it. The
+  /// cache is the one pub takes from the process's environment, and where it
+  /// names none any two resolves share, [act] runs holding no claim.
+  ///
+  /// A consumer holds it around any act that can download into the cache: a
+  /// `pub get` that may reach the network, or a `pub unpack`. A resolve
+  /// offline writes nothing, and needs none. Nothing [act] starts may take
+  /// the claim itself, nor wait on a process that does, since the claim is
+  /// held until [act] ends.
+  ///
+  /// Returns [Held] with what [act] gave, [Unclaimable] where muster takes no
+  /// claim on the system, and [HoldFailed] where the claim's file cannot be
+  /// made, opened or locked, [act] unrun in both. Throws what [act] throws.
+  static Future<PubCacheHolding<T>> holdingPubCache<T>(
+    Future<T> Function() act,
+  ) => const ProcessLoads().holdingPubCache(act);
 
   /// A new scratch of the codebase [name]: a worktree of its clone at its
   /// pin, in a temporary directory of its own, the consumer's to move to

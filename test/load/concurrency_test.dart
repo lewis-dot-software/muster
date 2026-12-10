@@ -215,10 +215,15 @@ void main() {
       final String root = p.join(temp.path, 'elsewhere');
       final String manifest = p.join(root, 'muster.yaml');
       await writeManifest(manifest, [other]);
+      // A pub cache of the test's own, whose claim no other test holds.
+      final Map<String, String> pub = {
+        'PUB_CACHE': p.join(temp.path, 'pub-cache'),
+      };
       expect(
         await loaderIn(
           temp,
-          .new(hermetic(temp), host),
+          .new({...hermetic(temp), ...pub}, host),
+          variables: pub,
           root: root,
           claims: .new(
             testLocker,

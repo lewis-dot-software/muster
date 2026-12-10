@@ -60,6 +60,7 @@ import 'ran.dart';
 import 'remove_directory.dart';
 import 'remove_file.dart';
 import 'run_in_package.dart';
+import 'pub_writes.dart';
 import 'runner.dart';
 import 'sdk_versions.dart';
 import 'store_fault.dart';
@@ -71,8 +72,16 @@ import 'store_fault.dart';
 class Checkouts {
   /// The checkouts under [root], a git codebase's cloned into [_cache], their
   /// git and toolchains run by [_runner], each acted on under its claim in
-  /// [_claims], and each toolchain's SDK version read from [_sdks].
-  Checkouts(this.root, this._cache, this._runner, this._claims, this._sdks);
+  /// [_claims], each resolve and unpack held as a write to pub's cache by
+  /// [_pub], and each toolchain's SDK version read from [_sdks].
+  Checkouts(
+    this.root,
+    this._cache,
+    this._runner,
+    this._claims,
+    this._pub,
+    this._sdks,
+  );
 
   /// The consumer's root, the checkouts under its `.dart_tool/muster/`.
   final ConsumerRoot root;
@@ -82,6 +91,8 @@ class Checkouts {
   final Runner _runner;
 
   final Claims _claims;
+
+  final PubWrites _pub;
 
   final SdkVersions _sdks;
 
@@ -293,7 +304,9 @@ class Checkouts {
       // A lock where it resolves would seed the resolve, which starts from
       // none.
       await removeFile(path.lock.path);
-      await runInPackage(_runner, codebase.toolchain.lock(path), path);
+      await _pub.holding(
+        () => runInPackage(_runner, codebase.toolchain.lock(path), path),
+      );
       final KeptLockPath kept = keptLockOf(locks, codebase, package);
       await _keep(path, kept);
       written.add(kept);
@@ -437,7 +450,7 @@ class Checkouts {
   Future<_Unpacked> _unpack(CheckoutPath at, HostedCodebase codebase) async {
     await removeDirectory(at.path);
     await fileAct(at.path, () => Directory(at.path).create(recursive: true));
-    await _runner.run(unpackCommand(codebase, at));
+    await _pub.holding(() => _runner.run(unpackCommand(codebase, at)));
     switch (codebase.resolution) {
       case .alone:
         break;
@@ -678,7 +691,9 @@ class Checkouts {
     LockSource source,
   ) async {
     final String lock = package.lock.path;
-    await runInPackage(_runner, codebase.toolchain.resolve(package), package);
+    await _pub.holding(
+      () => runInPackage(_runner, codebase.toolchain.resolve(package), package),
+    );
     final String config = package.packageConfig.path;
     return (
       source: source,

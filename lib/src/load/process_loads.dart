@@ -1,11 +1,13 @@
 import '../model/environment.dart';
 import '../model/load_refusal.dart';
 import '../model/os.dart';
+import '../model/pub_cache_holding.dart';
 import '../model/working_directory.dart';
 import '../store/current_directory.dart';
 import '../store/locker.dart';
 import '../store/process_environment.dart';
 import '../store/process_system.dart';
+import '../store/pub_writes.dart';
 import '../store/runner.dart';
 import '../store/store_fault.dart';
 import '../store/system_temp.dart';
@@ -67,6 +69,32 @@ final class ProcessLoads implements Loads {
       return LockRefused(refused.reason);
     }
     return loader.lock(named: named);
+  }
+
+  /// [act] run holding the claim on pub's cache the process's environment
+  /// names, which every resolve and unpack muster runs holds, so no two run
+  /// at once in the isolates of a process or across processes. Where the
+  /// environment names no cache any two resolves share, [act] runs holding
+  /// no claim.
+  ///
+  /// Returns [Held] with what [act] gave, [Unclaimable] with [NoClaim] where
+  /// muster takes no claim on the system, and [HoldFailed] where the claim's
+  /// file cannot be made, opened or locked, [act] unrun in both. Throws what
+  /// [act] throws.
+  Future<PubCacheHolding<T>> holdingPubCache<T>(
+    Future<T> Function() act,
+  ) async {
+    final Environment environment = _environment();
+    final String system = _system();
+    final Locker? locker = .of(environment.os, system);
+    if (locker == null) return Unclaimable(.new(system));
+    final T result;
+    try {
+      result = await PubWrites.of(environment, .new(locker)).holding(act);
+    } on StoreFault catch (fault) {
+      return HoldFailed(fault.fileFailure);
+    }
+    return Held(result);
   }
 
   /// The loader of the process as it stands now.

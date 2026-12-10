@@ -7,6 +7,7 @@ import 'package:muster/src/model/git_codebase.dart';
 import 'package:muster/src/model/git_lock.dart';
 import 'package:muster/src/model/toolchain.dart';
 import 'package:muster/src/store/checkouts.dart';
+import 'package:muster/src/store/claims.dart';
 import 'package:muster/src/store/runner.dart';
 import 'package:path/path.dart' as p;
 
@@ -43,14 +44,24 @@ ConsumerRoot consumerIn(Directory temp) =>
     .new(p.join(temp.path, 'consumer'), .posix);
 
 /// The checkouts of a consumer in [temp], cloned into a cache there, their
-/// processes run by [runner], each toolchain's SDK version read once.
-Checkouts checkoutsIn(Directory temp, Runner runner) => .new(
-  consumerIn(temp),
-  cacheIn(temp, runner),
-  runner,
-  .new(testLocker),
-  .new(runner),
-);
+/// processes run by [runner], each resolve and unpack held as a write to
+/// the pub cache [pub] names, the machine's where it is not given, as it is
+/// [runner]'s, and each toolchain's SDK version read once.
+Checkouts checkoutsIn(
+  Directory temp,
+  Runner runner, {
+  Map<String, String>? pub,
+}) {
+  final Claims claims = .new(testLocker);
+  return .new(
+    consumerIn(temp),
+    cacheIn(temp, runner),
+    runner,
+    claims,
+    .of((variables: pub ?? Platform.environment, os: .posix), claims),
+    .new(runner),
+  );
+}
 
 /// The checkout of the codebase `app` among [checkouts].
 CheckoutPath appCheckout(Checkouts checkouts) =>

@@ -347,15 +347,13 @@ class _Bench {
 
   static Future<_Bench> make(Directory temp) async {
     final PackageServer server = await .start();
-    final SpyRunner runner = .new({
-      ...hermetic(temp),
-      ...pubVariables(temp, server),
-    });
+    final Map<String, String> pub = pubVariables(temp, server);
+    final SpyRunner runner = .new({...hermetic(temp), ...pub});
     return ._(
       temp,
       server,
       runner,
-      checkoutsIn(temp, runner),
+      checkoutsIn(temp, runner, pub: pub),
       locksBeside(atRoot(temp)),
     );
   }
@@ -371,7 +369,8 @@ class _Bench {
 
   /// A new consumer's checkouts in the same directory, which have read no
   /// SDK's version yet.
-  Checkouts get fresh => checkoutsIn(temp, runner);
+  Checkouts get fresh =>
+      checkoutsIn(temp, runner, pub: pubVariables(temp, server));
 
   /// [codebase]'s kept locks written, then its checkout made on them.
   Future<Checkout> lockedCheckout(HostedCodebase codebase) =>

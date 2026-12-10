@@ -27,6 +27,7 @@ import 'move_worktree.dart';
 import 'remove_directory.dart';
 import 'remove_file.dart';
 import 'run_in_package.dart';
+import 'pub_writes.dart';
 import 'runner.dart';
 import 'store_fault.dart';
 
@@ -36,15 +37,18 @@ import 'store_fault.dart';
 /// [Claims].
 class Scratches {
   /// The scratches of the clones in [_cache], each made in a directory of
-  /// its own under [_temp], their git and toolchains run by [_runner], and
-  /// every act on a clone held under its claim in [_claims].
-  Scratches(this._cache, this._runner, this._claims, this._temp);
+  /// its own under [_temp], their git and toolchains run by [_runner],
+  /// every act on a clone held under its claim in [_claims], and each
+  /// resolve held as a write to pub's cache by [_pub].
+  Scratches(this._cache, this._runner, this._claims, this._pub, this._temp);
 
   final Cache _cache;
 
   final Runner _runner;
 
   final Claims _claims;
+
+  final PubWrites _pub;
 
   final TempDirectory _temp;
 
@@ -144,7 +148,9 @@ class Scratches {
       case LockLacking():
         throw StoreFault(Unlocked(kept));
     }
-    await runInPackage(_runner, codebase.toolchain.resolve(package), package);
+    await _pub.holding(
+      () => runInPackage(_runner, codebase.toolchain.resolve(package), package),
+    );
     return fileAct(package.lock.path, File(package.lock.path).readAsBytes);
   }
 
@@ -183,7 +189,9 @@ class Scratches {
           () => File(package.lock.path).writeAsBytes(lock),
         );
     }
-    await runInPackage(_runner, codebase.toolchain.lock(package), package);
+    await _pub.holding(
+      () => runInPackage(_runner, codebase.toolchain.lock(package), package),
+    );
     return true;
   }
 

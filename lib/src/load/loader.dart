@@ -120,6 +120,7 @@ class Loader implements Loads {
         read.clones,
         _runner,
         _claims,
+        .of(_environment, _claims),
         // Every scratch's path is absolute, so a toolchain run inside it
         // reads it as the directory it is.
         .new(_workingDirectory.resolve(_temp.path), _temp.os),
@@ -292,7 +293,14 @@ class Loader implements Loads {
       manifests: List<ManifestPath>.unmodifiable(paths),
       codebases: codebases,
       clones: clones,
-      checkouts: Checkouts(consumer, clones, _runner, _claims, .new(_runner)),
+      checkouts: Checkouts(
+        consumer,
+        clones,
+        _runner,
+        _claims,
+        .of(_environment, _claims),
+        .new(_runner),
+      ),
     );
   }
 }

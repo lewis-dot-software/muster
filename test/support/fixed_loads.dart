@@ -4,6 +4,7 @@ import 'package:muster/src/load/locking.dart';
 import 'package:muster/src/load/muster.dart';
 import 'package:muster/src/store/cache.dart';
 import 'package:muster/src/store/claims.dart';
+import 'package:muster/src/store/pub_writes.dart';
 import 'package:muster/src/store/runner.dart';
 
 import 'host.dart';
@@ -45,7 +46,13 @@ class FixedLoads implements Loads {
 /// histories nothing opens.
 final Muster _muster = musterOf(
   const {},
-  .new(_cache, _none, _claims, .new('/temp', .posix)),
+  .new(
+    _cache,
+    _none,
+    _claims,
+    const UnclaimedPubWrites(),
+    .new('/temp', .posix),
+  ),
   .new(_cache, _none, _claims),
 );
 

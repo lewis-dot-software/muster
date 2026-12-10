@@ -40,7 +40,7 @@ void main() {
     temp = await .systemTemp.createTemp('muster-');
     server = await .start();
     runner = .new({...hermetic(temp), ...pubVariables(temp, server)});
-    checkouts = checkoutsIn(temp, runner);
+    checkouts = checkoutsIn(temp, runner, pub: pubVariables(temp, server));
     locks = locksBeside(atRoot(temp));
   });
 
@@ -122,6 +122,7 @@ void main() {
     final Checkout again = await checkoutsIn(
       temp,
       runner,
+      pub: pubVariables(temp, server),
     ).checkout(Hosted(codebase), locks);
     expect(runner.given, contains(startsWith('dart pub unpack ')));
     expect(await File(again.package.pubspec.path).exists(), isTrue);

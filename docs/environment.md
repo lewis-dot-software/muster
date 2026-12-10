@@ -22,6 +22,20 @@ Where `MUSTER_CACHE` is unset, the cache is `$XDG_CACHE_HOME/muster` where that 
 
 Every process muster starts takes the environment muster was started with. Each starts without the variables that point git at a repo, such as the `GIT_DIR` a hook exports, so git acts on muster's repos alone, and so does each git a toolchain runs: pub's for a git dependency, and the Flutter SDK's on its own checkout, which would read the caller's repo as the SDK's and delete the SDK's version file.
 
+## Pub's cache
+
+Pub takes no lock on its cache, so a resolve that reads a package's hash while another rewrites it deletes the package and downloads it again, and a compile meanwhile meets the package with files missing. muster holds a claim on the cache, `muster.claim` inside it, while each resolve and each unpack runs, so no two of them run at once across the isolates of a `dart test` and across processes. The cache is the one pub takes: `PUB_CACHE` where it is set, else `~/.pub-cache`, and `%LOCALAPPDATA%\Pub\Cache` on Windows. Where the variable that decides is set empty, pub's cache lies under each resolve's own working directory, so no two share it and muster takes no claim.
+
+A consumer's own act that can download into the cache, a `pub get` that may reach the network among them, holds the same claim by `Muster.holdingPubCache`, so it never runs beside a load's resolve:
+
+```dart
+final PubCacheHolding<ProcessResult> got = await Muster.holdingPubCache(
+  () => Process.run('dart', ['pub', 'get'], workingDirectory: package),
+);
+```
+
+It gives `Held` with what the act gave, `Unclaimable` where muster takes no claim on the system, or `HoldFailed` where the claim's file cannot be made, opened or locked, the act unrun in both. A resolve offline writes nothing, and needs no claim. Nothing the act starts may take the claim itself, since it is held until the act ends.
+
 ## Credentials
 
 No process muster starts asks anything. Git's terminal prompt is off unless the environment sets `GIT_TERMINAL_PROMPT`, and no askpass program runs, git's or ssh's, so where git, the ssh it runs or pub's git would ask for credentials, a passphrase or a host's trust, it fails instead, as a `CommandFailed`. A credential helper, an ssh agent, `core.sshCommand` and known hosts still serve. An ssh older than OpenSSH 8.4 still asks on the terminal where one stands.

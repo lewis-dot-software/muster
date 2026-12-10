@@ -728,3 +728,14 @@ A history's listing:
 - And reads as none where it holds a line or a parent that is no full hash, a line opening on another commit, or an empty path.
 
 Test: [test/model/history_listing_properties_test.dart](../test/model/history_listing_properties_test.dart)
+
+### STO-32: The pub cache follows pub's chain on either system
+
+The pub cache is:
+
+- `PUB_CACHE` on either system where it is set.
+- Else on Windows `Pub\Cache` under `LOCALAPPDATA`.
+- Elsewhere `.pub-cache` under `HOME`.
+- None where the variable that decides is unset or set empty, and nothing else set moving it.
+
+Test: [test/model/pub_cache_directory_test.dart](../test/model/pub_cache_directory_test.dart)

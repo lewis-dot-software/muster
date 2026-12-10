@@ -102,6 +102,8 @@ export 'src/model/manifest_refusal.dart'
         BadValue;
 export 'src/model/package_path.dart' show PackagePath;
 export 'src/model/package_version.dart' show PackageVersion;
+export 'src/model/pub_cache_holding.dart'
+    show PubCacheHolding, Held, Unclaimable, HoldFailed;
 export 'src/model/pubspec_overrides_path.dart' show PubspecOverridesPath;
 export 'src/model/pubspec_path.dart' show PubspecPath;
 export 'src/model/repo_path.dart' show RepoPath;
