@@ -14,7 +14,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     # Flutter's image, since a test of a Flutter codebase starts `flutter`, with the standalone Dart of stable laid over it for muster's own toolchain.
-    container: ghcr.io/windaleisle/flutter:3.50.2
+    container: ghcr.io/windaleisle/flutter:3.50.3
     steps:
       - uses: actions/ci/checkout@v0.1.1
         with:
