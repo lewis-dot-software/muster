@@ -11,19 +11,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # As `ubuntu`, the image's own user, who owns its Flutter SDK as one who installed it does, since root passes the tests a mode denies a user.
   check:
     runs-on: ubuntu-latest
-    # Flutter's image, since a test of a Flutter codebase starts `flutter`, with the standalone Dart of stable laid over it for muster's own toolchain.
+    # Flutter's image, since a test of a Flutter codebase starts `flutter`, with the standalone Dart laid over it for muster's own toolchain.
     container: ghcr.io/windaleisle/flutter:3.50.3
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - leg: newest
+            dart: 3.14.3
+            resolve: get
+          # The lowest Dart the pubspec claims, with every dependency at its lowest, since muster is released to others.
+          - leg: floor
+            resolve: downgrade
     steps:
-      - uses: actions/ci/checkout@v0.1.1
+      - uses: actions/ci/checkout@v0.1.8
         with:
           # The quickstart's test reads the repo's own version tags.
           history: full
 
-      - uses: actions/ci/dart@v0.1.1
+      - id: floor
+        if: matrix.leg == 'floor'
+        uses: actions/ci/floor@v0.1.8
+
+      - uses: actions/ci/dart@v0.1.8
         with:
-          version: 3.14.2
+          version: ${{ matrix.dart || steps.floor.outputs.version }}
 
       # The SSH tests start an sshd of their own.
       - name: sshd
@@ -32,12 +47,7 @@ jobs:
           apt-get update -q
           apt-get install -yq --no-install-recommends openssh-server
 
-      # As `ubuntu`, the image's own user, who owns its Flutter SDK as one who installed it does, since root passes the tests a mode denies a user.
-      - name: Check as ubuntu
-        shell: bash
-        run: |
-          # The checkout is root's, so the user takes it, and runs on the image's Flutter as pulled.
-          chown -R ubuntu "$GITHUB_WORKSPACE"
-          home=$(getent passwd ubuntu | cut -d: -f6)
-          runuser -u ubuntu -- env -i PATH="$PATH" HOME="$home" LANG="$LANG" BOT="$BOT" FLUTTER_ROOT="$FLUTTER_ROOT" \
-            bash -c "dart --version && dart pub get && dart format --output=none --set-exit-if-changed . && dart analyze --fatal-infos && dart test"
+      - uses: actions/ci/check@v0.1.8
+        with:
+          user: ubuntu
+          resolve: ${{ matrix.resolve }}
